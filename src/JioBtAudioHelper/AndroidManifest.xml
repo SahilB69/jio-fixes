@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.jiofix.btaudio"
+    android:versionCode="1"
+    android:versionName="1.0"
+    platformBuildVersionCode="30"
+    platformBuildVersionName="11">
+
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="29" />
+
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application
+        android:label="Jio BT Audio Helper"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:persistent="false">
+
+        <receiver
+            android:name="com.jiofix.btaudio.BootReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
+                <action android:name="com.jiofix.btaudio.ACTION_START" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name="com.jiofix.btaudio.BtAudioService"
+            android:enabled="true"
+            android:exported="true" />
+    </application>
+</manifest>

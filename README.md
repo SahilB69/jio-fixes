@@ -1,0 +1,35 @@
+# Jio STB Fixes (`jio-fixes`)
+
+Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.1.11`)** and **JMSB200A (`24.1.39` / `25.1.9`)**, with universal fallback support for other firmware builds.
+
+## Download & Install
+
+1. Grab the latest `jio-fixes.zip` from **[Releases](../../releases)**.
+2. Open **Magisk** on your Jio STB → **Modules** → **Install from storage** → select `jio-fixes.zip`.
+3. Reboot the STB.
+
+## Features
+
+- **Bluetooth Audio Helper (`system/app/JioBtAudioHelper`, `com.jiofix.btaudio`):**
+  - Displays a Fire TV-style connect/disconnect overlay banner (`BtBannerOverlay`) when Bluetooth A2DP headphones connect or disconnect.
+  - Automatically switches the WEIDA RTL8762C Jio BLE Remote (`JioRemoteController`) between **Bluetooth volume mode** (`08 F5 00`) when A2DP headphones connect and **Universal TV IR mode** (`08 F5 01`, preserving `07 F9 01`) when headphones disconnect, so volume keys seamlessly control Bluetooth headphone volume while connected and TV volume via IR when disconnected.
+- **Seamless Bluetooth Connect/Disconnect (`service.sh`):**
+  - Disables `com.jio.remote.btserver` so JioHome's phone-remote service does not create/remove external `MobileRemote` virtual QWERTY input devices on headphone ACL events (`Config changes=30`), preventing Home launcher and video playback (`PlaybackActivity`) reloads on Bluetooth headphone connect/disconnect.
+- **Pre-patched Firmware Binaries (`fw_patches/` for `23.1.11`, `24.1.39`, `25.1.9`):**
+  - `PackageInstaller.apk`, `DroidTvSettings.apk`, and `services.jar` (sideloading / settings / framework fixes automatically selected for matching firmware in `customize.sh`).
+- **Core Android TV & Provisioning Fixes (`service.sh`, `post-fs-data.sh`, `system.prop`):**
+  - Sets provisioning flags (`user_setup_complete`, `device_provisioned`, `tv_user_setup_complete`) and enables Developer Options.
+  - Configures Google Assistant / Katniss as the voice interaction and recognition service and grants `RECORD_AUDIO`.
+  - Enables HDMI-CEC (`hdmi_control_enabled`, defaults `hdmi_control_volume_control_enabled=0` if unset), disables captive portal checks, and configures Backdrop screensaver.
+  - Replaces stock launcher, inactivity timer, PackageInstaller, and DroidTvSettings (`.replace` markers + overlays `DoubleTapHomeOverlay.apk` & `TvSettingsOverlay.apk`) and maps remote keys (`Vendor_2717_Product_32b9.kl`).
+  - Silences Jio proprietary boot video and wakeup chime (`post-fs-data.sh`, `system/media/`).
+  - Auto-fixes MindTheGapps (`MGM`) module layout in `customize.sh` (moves `GoogleServicesFramework` to `/product/priv-app`, merges `privapp-permissions`, extracts 32-bit `lib/arm/*.so`).
+  - Prevents `com.jio.universalsetup` from wiping its local data on first run (`irlearn.xml`).
+
+## Repository Layout
+
+- `customize.sh`, `service.sh`, `post-fs-data.sh`, `system.prop`, `module.prop`, `META-INF/` — Magisk module scripts & metadata
+- `system/` — Overlays, keylayout, boot animation, `.replace` markers, and prebuilt `JioBtAudioHelper.apk`
+- `fw_patches/` — Firmware-specific pre-patched `services.jar`, `PackageInstaller.apk`, and `DroidTvSettings.apk` (`23.1.11`, `24.1.39`, `25.1.9`)
+- `src/JioBtAudioHelper/` — Smali source files (`smali_classes2/com/jiofix/btaudio/`), `AndroidManifest.xml`, and `build_bt_helper.py`
+- `src/pack_module.py` — Zip packager & LF line-ending verifier

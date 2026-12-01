@@ -1,0 +1,119 @@
+#!/system/bin/sh
+# service.sh — runs after boot_completed, applies and persists all core Android TV fixes
+
+while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done
+sleep 3
+
+# 1. Provisioning flags & Developer Options (Home key, SetupWraith & Settings fix)
+settings put secure user_setup_complete 1
+settings put global device_provisioned 1
+settings put secure tv_user_setup_complete 1
+settings put global development_settings_enabled 1
+
+# 2. Voice services (Mic/Voice key fix)
+settings put secure voice_interaction_service \
+  com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
+settings put secure assistant \
+  com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
+settings put secure voice_recognition_service \
+  com.google.android.katniss/com.google.android.apps.tvsearch.voice.recognition.KatnissRecognitionService
+
+pm grant com.google.android.katniss android.permission.RECORD_AUDIO 2>/dev/null || true
+
+# 3. HDMI-CEC, Captive Portal & Backdrop Screensaver
+settings put global hdmi_control_enabled 1
+settings put global hdmi_control_auto_device_off_enabled 1
+# Default CEC volume control to off so STB volume keys work on all TVs;
+# users with CEC-volume-capable TVs/AVRs can toggle it in Display & Sound -> HDMI CEC.
+case "$(settings get global hdmi_control_volume_control_enabled 2>/dev/null | tr -d '\r')" in
+  0|1) ;;
+  *) settings put global hdmi_control_volume_control_enabled 0 ;;
+esac
+settings put global captive_portal_mode 0
+settings put global captive_portal_detection_enabled 0
+settings put secure screensaver_components com.google.android.backdrop/com.google.android.backdrop.Backdrop
+settings put secure screensaver_enabled 1
+
+# 4. Inactivity timer disable via settings
+settings put global jio_inactivity_config \
+  '{"inactivity_status_modified_time":1420050614948,"inactivity_status":false,"inactivity_window_timeout":0}'
+settings put global jio_inactivity_dismiss 1
+
+# 5. Enable MicBridge accessibility service if installed
+if pm list packages dev.dedsec.micbridge 2>/dev/null | grep -q "^package:dev.dedsec.micbridge$"; then
+  CUR=$(settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')
+  case "$CUR" in
+    *dev.dedsec.micbridge*) ;;
+    ""|null) settings put secure enabled_accessibility_services "dev.dedsec.micbridge/.MicA11yService" ;;
+    *) settings put secure enabled_accessibility_services "$CUR:dev.dedsec.micbridge/.MicA11yService" ;;
+  esac
+  settings put secure accessibility_enabled 1
+fi
+
+# 6. Package state enforcement (only toggle if needed)
+DISABLED=$(pm list packages -d 2>/dev/null)
+
+# Disable Jio bloat + com.jio.remote.btserver (prevents virtual MobileRemote QWERTY
+# input creation/removal on BT audio connect/disconnect that forces launcher/video reloads)
+for pkg in \
+  com.android.app.jio.voiceassist \
+  com.jiostb.inactivitytimer \
+  com.google.android.tungsten.setupwraith \
+  com.droidlogic.mictoggle \
+  com.jio.remote.btserver
+do
+  if ! echo "$DISABLED" | grep -q "^package:${pkg}$"; then
+    pm disable-user --user 0 "$pkg" 2>/dev/null || true
+    am force-stop "$pkg" 2>/dev/null || true
+  fi
+done
+
+for pkg in \
+  com.jio.doubletaphome.overlay \
+  com.jio.overlay.common \
+  com.jio.sdk \
+  com.jio.stb.bluetooth.profile.overlay \
+  com.jio.stb.rcuupdate \
+  com.jio.stb.settings.provider.overlay \
+  com.jio.tvsettings.overlay \
+  com.rjil.jiostbsetting \
+  com.jio.stb.jioservice \
+  com.jio.universalsetup \
+  com.iwedia.bluetoothconnectionservice
+do
+  if echo "$DISABLED" | grep -q "^package:${pkg}$"; then
+    pm enable "$pkg" 2>/dev/null || true
+  fi
+done
+
+# 7. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run
+if pm list packages com.jio.universalsetup 2>/dev/null | grep -q "^package:com\.jio\.universalsetup$"; then
+  if [ ! -d /data/user/0/com.jio.universalsetup ]; then
+    pm uninstall --user 0 com.jio.universalsetup 2>/dev/null || true
+    pm install-existing --user 0 com.jio.universalsetup 2>/dev/null || true
+  fi
+  if [ -d /data/user/0/com.jio.universalsetup ] && \
+     ! grep -q 'name="dbdelete111" value="true"' /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml 2>/dev/null; then
+    mkdir -p /data/user/0/com.jio.universalsetup/shared_prefs
+    cat <<'EOF' > /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="dbdelete111" value="true" />
+</map>
+EOF
+    chown -R 1000:1000 /data/user/0/com.jio.universalsetup/shared_prefs
+    chmod 0771 /data/user/0/com.jio.universalsetup/shared_prefs
+    chmod 0660 /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml
+    restorecon -R /data/user/0/com.jio.universalsetup/shared_prefs 2>/dev/null || \
+      chcon -R u:object_r:system_app_data_file:s0 /data/user/0/com.jio.universalsetup/shared_prefs 2>/dev/null || true
+  fi
+fi
+
+# 8. Enable and start JioBtAudioHelper (Fire TV BT popup + remote BT/IR volume auto-switch)
+if pm list packages com.jiofix.btaudio 2>/dev/null | grep -q "^package:com\.jiofix\.btaudio$"; then
+  pm enable com.jiofix.btaudio 2>/dev/null || true
+  pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
+  pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
+  appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
+  am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
+fi

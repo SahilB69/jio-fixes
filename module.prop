@@ -1,0 +1,6 @@
+id=jio-fixes
+name=Jio STB Fixes (JMSK200A / JMSB200A)
+version=v1.0-jmsk200a
+versionCode=2
+author=community
+description=Core Android TV fixes for Jio JMSK200A (23.1.11) and JMSB200A (24.1.39 / 25.1.9): voice assistant, bootanim, HDMI-CEC, keylayout, overlays, sideloading, and inactivity timer hide

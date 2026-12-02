@@ -31,6 +31,9 @@ case "$(settings get global hdmi_control_volume_control_enabled 2>/dev/null | tr
 esac
 settings put global captive_portal_mode 0
 settings put global captive_portal_detection_enabled 0
+settings put global send_action_app_error 0
+settings put secure send_action_app_error 0
+settings put global activity_starts_logging_enabled 0
 settings put secure screensaver_components com.google.android.backdrop/com.google.android.backdrop.Backdrop
 settings put secure screensaver_enabled 1
 
@@ -60,7 +63,10 @@ for pkg in \
   com.jiostb.inactivitytimer \
   com.google.android.tungsten.setupwraith \
   com.droidlogic.mictoggle \
-  com.jio.remote.btserver
+  com.jio.remote.btserver \
+  com.android.talkback \
+  com.google.android.feedback \
+  com.jio.stb.tifextn
 do
   if ! echo "$DISABLED" | grep -q "^package:${pkg}$"; then
     pm disable-user --user 0 "$pkg" 2>/dev/null || true
@@ -117,3 +123,11 @@ if pm list packages com.jiofix.btaudio 2>/dev/null | grep -q "^package:com\.jiof
   appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi
+
+# 9. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
+i=0
+while [ "$(getprop dev.bootcomplete)" != "1" ] && [ "$i" -lt 15 ]; do
+  sleep 1
+  i=$((i + 1))
+done
+stop lnt_dtvkit 2>/dev/null || true

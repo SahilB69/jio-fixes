@@ -22,7 +22,10 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
   - Configures Google Assistant / Katniss as the voice interaction and recognition service and grants `RECORD_AUDIO`.
   - Enables HDMI-CEC (`hdmi_control_enabled`, defaults `hdmi_control_volume_control_enabled=0` if unset), disables captive portal checks, and configures Backdrop screensaver.
   - Replaces stock launcher, inactivity timer, PackageInstaller, and DroidTvSettings (`.replace` markers + overlays `DoubleTapHomeOverlay.apk` & `TvSettingsOverlay.apk`) and maps remote keys (`Vendor_2717_Product_32b9.kl`).
-  - Silences Jio proprietary boot video and wakeup chime (`post-fs-data.sh`, `system/media/`).
+  - **Debloat & Telemetry Cleanup (merged from `jio-debloat`):**
+    - Systemlessly hides persistent/unused bloat via `.replace`: `AKA` (`com.jio.adc.aka`), `JioAppOptimizer` (`com.jio.appoptimizer`), `JioCommandReceiver` (`com.rjil.jio.stb.commandreceiver`), `JioSTBSetup` (`com.jiostb.fti`), `PODLogService` (`com.rjil.podlogservice`), `JioTalkback` (`com.android.talkback`), and `inputsource` (`com.jio.stb.tifextn`).
+    - Disables `com.google.android.feedback`, stops the unused Live TV `lnt_dtvkit` daemon (`service.sh`), disables Android error-reporting/activity-logging flags (`send_action_app_error=0`, `activity_starts_logging_enabled=0`), and blocks `jiodeviceheartbeat-v4.jio.com` in `system/etc/hosts` (while keeping `com.jio.screensaver` intact).
+  - Silences Jio proprietary boot video and wakeup chime (`post-fs-data.sh`, `system/media/`) and installs the Android TV 11 ADT-3 boot animation (from [khurramrizvi/atv11_bootanimation](https://github.com/khurramrizvi/atv11_bootanimation)).
   - Auto-fixes MindTheGapps (`MGM`) module layout in `customize.sh` (moves `GoogleServicesFramework` to `/product/priv-app`, merges `privapp-permissions`, extracts 32-bit `lib/arm/*.so`).
   - Prevents `com.jio.universalsetup` from wiping its local data on first run (`irlearn.xml`).
 

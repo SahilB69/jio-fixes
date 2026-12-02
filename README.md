@@ -19,7 +19,7 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
 - **Google Cast & Screen Casting Fix (`customize.sh`):**
   - Systemlessly patches `/vendor/lib/libwvhidl.so` (`mediashell_app` -> `u:r:priv_app:`) during module installation so `com.google.android.apps.mediashell` passes Widevine's `signRSA` caller check for Cast JWT authentication and screen casting without needing a `mediashell_app` SELinux domain.
 - **Pre-patched Firmware Binaries (`fw_patches/` for `23.1.11`, `24.1.39`, `25.1.9`):**
-  - `PackageInstaller.apk`, `DroidTvSettings.apk`, and `services.jar` (sideloading / settings / framework fixes automatically selected for matching firmware in `customize.sh`).
+  - `PackageInstaller.apk`, `DroidTvSettings.apk`, and `services.jar` (sideloading / settings / framework fixes automatically selected for matching firmware in `customize.sh`, including Fire TV IR box-volume suppression and `DisplayContent` wakeup reload prevention for `0x0171` remotes).
 - **Core Android TV & Provisioning Fixes (`service.sh`, `post-fs-data.sh`, `system.prop`):**
   - Sets provisioning flags (`user_setup_complete`, `device_provisioned`, `tv_user_setup_complete`) and enables Developer Options.
   - Configures Google Assistant / Katniss as the voice interaction and recognition service and grants `RECORD_AUDIO`.

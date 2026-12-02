@@ -2676,6 +2676,17 @@ def main():
     with open(kw_cb_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(kw_cb)
 
+    # Enforce Kehwin SDK BLE device name whitelist so non-Jio remotes (e.g. Fire TV AR) do not get extra GATT connections
+    kw_util_path = os.path.join(PROJ, "smali", "com", "kehwin", "irsetupsdk", "gatt", "utils", "KwBleUtil.smali")
+    with open(kw_util_path, "r", encoding="utf-8") as f:
+        kw_util = f.read().replace("\r\n", "\n")
+    old_lim = "    const/4 v0, 0x0\n\n    iput-boolean v0, p0, Lcom/kehwin/irsetupsdk/gatt/utils/KwBleUtil;->isLimitDeviceName:Z"
+    new_lim = "    const/4 v0, 0x1\n\n    iput-boolean v0, p0, Lcom/kehwin/irsetupsdk/gatt/utils/KwBleUtil;->isLimitDeviceName:Z"
+    assert old_lim in kw_util, "isLimitDeviceName pattern not found"
+    kw_util = kw_util.replace(old_lim, new_lim, 1)
+    with open(kw_util_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(kw_util)
+
     # Write custom smali classes
     for rel, content in SMALI_FILES.items():
         fp = os.path.join(PROJ, rel.replace("/", os.sep))

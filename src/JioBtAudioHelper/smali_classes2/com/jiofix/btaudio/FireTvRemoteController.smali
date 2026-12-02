@@ -219,8 +219,6 @@
     iput-boolean v0, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->connecting:Z
     iput-boolean v0, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->gattReady:Z
     iput-boolean v0, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->inFlight:Z
-    const/4 v1, -0x1
-    iput v1, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->appliedMode:I
     const/4 v0, 0x0
     iput-object v0, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->controlChar:Landroid/bluetooth/BluetoothGattCharacteristic;
     iget-object v1, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->gatt:Landroid/bluetooth/BluetoothGatt;
@@ -510,6 +508,18 @@
     move-result v6
     if-nez v6, :cond_69
     invoke-direct {p0, v3}, Lcom/jiofix/btaudio/FireTvRemoteController;->saveIrTable([B)V
+    const/4 v4, 0x0
+    aget-byte v4, v2, v4
+    and-int/lit16 v4, v4, 0x80
+    if-eqz v4, :cond_read_bt
+    const/4 v4, 0x0
+    goto :goto_read_mode
+
+    :cond_read_bt
+    const/4 v4, 0x1
+
+    :goto_read_mode
+    iput v4, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->appliedMode:I
     new-instance v2, Ljava/lang/StringBuilder;
     invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
     const-string v4, "Saved Fire TV IR table UUID: "
@@ -716,7 +726,15 @@
 
     iget-boolean v0, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->desiredBtMode:Z
     iget v1, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->appliedMode:I
-    if-eq v0, v1, :cond_66
+    if-ne v0, v1, :cond_need_apply
+    iget-object v1, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->gatt:Landroid/bluetooth/BluetoothGatt;
+    if-eqz v1, :cond_66
+    invoke-direct {p0}, Lcom/jiofix/btaudio/FireTvRemoteController;->closeGatt()V
+
+    :cond_66_early
+    return-void
+
+    :cond_need_apply
 
     invoke-direct {p0}, Lcom/jiofix/btaudio/FireTvRemoteController;->ensureGatt()Z
     move-result v1

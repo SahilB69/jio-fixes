@@ -32,7 +32,6 @@ if [ -n "$FW" ] && [ -d "$MODPATH/fw_patches/$FW" ]; then
         "$MODPATH/system/system_ext/priv-app/DroidTvSettings/DroidTvSettings.apk" || abort "! Failed to copy DroidTvSettings.apk"
 else
   ui_print "- No pre-patched system binaries for $BUILD_ID; installing universal fixes only."
-  ui_print "- (Optional) Patch your own services.jar/PackageInstaller/DroidTvSettings per docs/smali_patches.md."
   rm -rf "$MODPATH/system/priv-app/PackageInstaller" \
          "$MODPATH/system/system_ext/priv-app/DroidTvSettings"
 fi

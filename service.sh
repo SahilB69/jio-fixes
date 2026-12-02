@@ -3,15 +3,28 @@
 
 while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done
 
+NL="
+"
+pkg_in() {
+  case "$NL$1$NL" in
+    *"$NL"package:"$2$NL"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+ALL_PKGS=$(pm list packages 2>/dev/null | tr -d '\r')
+DISABLED_PKGS=$(pm list packages -d 2>/dev/null | tr -d '\r')
+
 # Grant JioBtAudioHelper runtime/appops permissions immediately before BootReceiver runs
-if pm list packages com.jiofix.btaudio 2>/dev/null | grep -q "^package:com\.jiofix\.btaudio$"; then
-  pm enable com.jiofix.btaudio 2>/dev/null || true
+if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
+  if pkg_in "$DISABLED_PKGS" "com.jiofix.btaudio"; then
+    pm enable com.jiofix.btaudio 2>/dev/null || true
+  fi
   pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
   pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
   pm grant com.jiofix.btaudio android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true
   appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
 fi
-sleep 3
 
 # 1. Provisioning flags & Developer Options (Home key, SetupWraith & Settings fix)
 settings put secure user_setup_complete 1
@@ -52,7 +65,7 @@ settings put global jio_inactivity_config \
 settings put global jio_inactivity_dismiss 1
 
 # 5. Enable MicBridge accessibility service if installed
-if pm list packages dev.dedsec.micbridge 2>/dev/null | grep -q "^package:dev.dedsec.micbridge$"; then
+if pkg_in "$ALL_PKGS" "dev.dedsec.micbridge"; then
   CUR=$(settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')
   case "$CUR" in
     *dev.dedsec.micbridge*) ;;
@@ -63,8 +76,6 @@ if pm list packages dev.dedsec.micbridge 2>/dev/null | grep -q "^package:dev.ded
 fi
 
 # 6. Package state enforcement (only toggle if needed)
-DISABLED=$(pm list packages -d 2>/dev/null)
-
 # Disable Jio bloat + com.jio.remote.btserver (prevents virtual MobileRemote QWERTY
 # input creation/removal on BT audio connect/disconnect that forces launcher/video reloads)
 for pkg in \
@@ -77,7 +88,7 @@ for pkg in \
   com.google.android.feedback \
   com.jio.stb.tifextn
 do
-  if ! echo "$DISABLED" | grep -q "^package:${pkg}$"; then
+  if pkg_in "$ALL_PKGS" "$pkg" && ! pkg_in "$DISABLED_PKGS" "$pkg"; then
     pm disable-user --user 0 "$pkg" 2>/dev/null || true
     am force-stop "$pkg" 2>/dev/null || true
   fi
@@ -96,13 +107,13 @@ for pkg in \
   com.jio.universalsetup \
   com.iwedia.bluetoothconnectionservice
 do
-  if echo "$DISABLED" | grep -q "^package:${pkg}$"; then
+  if pkg_in "$DISABLED_PKGS" "$pkg"; then
     pm enable "$pkg" 2>/dev/null || true
   fi
 done
 
 # 7. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run
-if pm list packages com.jio.universalsetup 2>/dev/null | grep -q "^package:com\.jio\.universalsetup$"; then
+if pkg_in "$ALL_PKGS" "com.jio.universalsetup"; then
   if [ ! -d /data/user/0/com.jio.universalsetup ]; then
     pm uninstall --user 0 com.jio.universalsetup 2>/dev/null || true
     pm install-existing --user 0 com.jio.universalsetup 2>/dev/null || true
@@ -125,7 +136,7 @@ EOF
 fi
 
 # 8. Ensure JioBtAudioHelper service is running (Jio + Fire TV BT/IR volume auto-switch)
-if pm list packages com.jiofix.btaudio 2>/dev/null | grep -q "^package:com\.jiofix\.btaudio$"; then
+if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi
 

@@ -72,10 +72,12 @@ ACTIVITY_COMPAT_SMALI = """.class public Landroidx/core/app/ActivityCompat;
 """
 
 
-def replace_once(text: str, old: str, new: str, label: str) -> str:
-    norm = text.replace("\r\n", "\n")
+def patch_file(path: str, old: str, new: str, label: str) -> None:
+    with open(path, encoding="utf-8") as f:
+        norm = f.read().replace("\r\n", "\n")
     assert old in norm, f"{label} pattern not found!"
-    return norm.replace(old, new, 1)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(norm.replace(old, new, 1))
 
 
 def main() -> None:
@@ -104,37 +106,28 @@ def main() -> None:
         f.write(ACTIVITY_COMPAT_SMALI)
 
     # Patch KwGattManager.requestCoarseLocWpermission() so Service Context never ClassCastExceptions
-    kw_gm_path = os.path.join(PROJ, "smali", "com", "kehwin", "irsetupsdk", "gatt", "KwGattManager.smali")
-    kw_gm = replace_once(
-        open(kw_gm_path, encoding="utf-8").read(),
+    patch_file(
+        os.path.join(PROJ, "smali", "com", "kehwin", "irsetupsdk", "gatt", "KwGattManager.smali"),
         "    iget-object v2, p0, Lcom/kehwin/irsetupsdk/gatt/KwGattManager;->context:Landroid/content/Context;\n\n    check-cast v2, Landroid/app/Activity;",
         "    iget-object v2, p0, Lcom/kehwin/irsetupsdk/gatt/KwGattManager;->context:Landroid/content/Context;\n\n    instance-of v3, v2, Landroid/app/Activity;\n\n    if-eqz v3, :cond_17\n\n    check-cast v2, Landroid/app/Activity;",
         "requestCoarseLocWpermission",
     )
-    with open(kw_gm_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(kw_gm)
 
     # Capture writeCharacteristic + BluetoothGatt in KwBluetoothGattCallback for fast 08 F5 mode switching
-    kw_cb_path = os.path.join(PROJ, "smali", "com", "kehwin", "irsetupsdk", "gatt", "KwBluetoothGattCallback.smali")
-    kw_cb = replace_once(
-        open(kw_cb_path, encoding="utf-8").read(),
+    patch_file(
+        os.path.join(PROJ, "smali", "com", "kehwin", "irsetupsdk", "gatt", "KwBluetoothGattCallback.smali"),
         "    iput-object v4, p0, Lcom/kehwin/irsetupsdk/gatt/KwBluetoothGattCallback;->characteristic:Landroid/bluetooth/BluetoothGattCharacteristic;",
         "    iput-object v4, p0, Lcom/kehwin/irsetupsdk/gatt/KwBluetoothGattCallback;->characteristic:Landroid/bluetooth/BluetoothGattCharacteristic;\n\n    sput-object p4, Lcom/jiofix/btaudio/JioRemoteController;->lastGatt:Landroid/bluetooth/BluetoothGatt;\n\n    sput-object v4, Lcom/jiofix/btaudio/JioRemoteController;->lastWriteChar:Landroid/bluetooth/BluetoothGattCharacteristic;",
         "write characteristic",
     )
-    with open(kw_cb_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(kw_cb)
 
     # Enforce Kehwin SDK BLE device name whitelist so non-Jio remotes do not get extra GATT connections
-    kw_util_path = os.path.join(PROJ, "smali", "com", "kehwin", "irsetupsdk", "gatt", "utils", "KwBleUtil.smali")
-    kw_util = replace_once(
-        open(kw_util_path, encoding="utf-8").read(),
+    patch_file(
+        os.path.join(PROJ, "smali", "com", "kehwin", "irsetupsdk", "gatt", "utils", "KwBleUtil.smali"),
         "    const/4 v0, 0x0\n\n    iput-boolean v0, p0, Lcom/kehwin/irsetupsdk/gatt/utils/KwBleUtil;->isLimitDeviceName:Z",
         "    const/4 v0, 0x1\n\n    iput-boolean v0, p0, Lcom/kehwin/irsetupsdk/gatt/utils/KwBleUtil;->isLimitDeviceName:Z",
         "isLimitDeviceName",
     )
-    with open(kw_util_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(kw_util)
 
     # Copy tracked smali_classes2 sources from repo
     shutil.copytree(os.path.join(HERE, "smali_classes2"), os.path.join(PROJ, "smali_classes2"))

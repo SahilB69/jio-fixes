@@ -591,6 +591,12 @@
     invoke-virtual {v0, v2, v1}, Landroid/bluetooth/BluetoothAdapter;->closeProfileProxy(ILandroid/bluetooth/BluetoothProfile;)V
 
     :cond_1e
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->handler:Landroid/os/Handler;
+    if-eqz v0, :cond_handler_cleared
+    const/4 v1, 0x0
+    invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacksAndMessages(Ljava/lang/Object;)V
+
+    :cond_handler_cleared
     iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->overlay:Lcom/jiofix/btaudio/BtBannerOverlay;
     if-eqz v0, :cond_25
     invoke-virtual {v0}, Lcom/jiofix/btaudio/BtBannerOverlay;->dismissImmediate()V

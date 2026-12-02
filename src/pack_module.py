@@ -26,11 +26,13 @@ def main() -> None:
     os.makedirs(DIST_DIR, exist_ok=True)
     for rel in LF_FILES:
         p = os.path.join(MOD_DIR, rel)
-        raw = open(p, "rb").read()
+        with open(p, "rb") as f:
+            raw = f.read()
         fixed = raw.replace(b"\r\n", b"\n")
         if fixed != raw:
             print("Normalized CRLF -> LF:", rel)
-            open(p, "wb").write(fixed)
+            with open(p, "wb") as f:
+                f.write(fixed)
 
     tmp_zip = OUT_ZIP + ".tmp"
     if os.path.exists(tmp_zip):

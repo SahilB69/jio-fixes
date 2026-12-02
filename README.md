@@ -15,6 +15,8 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
   - Automatically switches the WEIDA RTL8762C Jio BLE Remote (`JioRemoteController`) between **Bluetooth volume mode** (`08 F5 00`) when A2DP headphones connect and **Universal TV IR mode** (`08 F5 01`, preserving `07 F9 01`) when headphones disconnect, so volume keys seamlessly control Bluetooth headphone volume while connected and TV volume via IR when disconnected.
 - **Seamless Bluetooth Connect/Disconnect (`service.sh`):**
   - Disables `com.jio.remote.btserver` so JioHome's phone-remote service does not create/remove external `MobileRemote` virtual QWERTY input devices on headphone ACL events (`Config changes=30`), preventing Home launcher and video playback (`PlaybackActivity`) reloads on Bluetooth headphone connect/disconnect.
+- **Google Cast & Screen Casting Fix (`customize.sh`):**
+  - Systemlessly patches `/vendor/lib/libwvhidl.so` (`mediashell_app` -> `u:r:priv_app:`) during module installation so `com.google.android.apps.mediashell` passes Widevine's `signRSA` caller check for Cast JWT authentication and screen casting without needing a `mediashell_app` SELinux domain.
 - **Pre-patched Firmware Binaries (`fw_patches/` for `23.1.11`, `24.1.39`, `25.1.9`):**
   - `PackageInstaller.apk`, `DroidTvSettings.apk`, and `services.jar` (sideloading / settings / framework fixes automatically selected for matching firmware in `customize.sh`).
 - **Core Android TV & Provisioning Fixes (`service.sh`, `post-fs-data.sh`, `system.prop`):**

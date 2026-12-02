@@ -40,6 +40,53 @@ fi
 # Remove unused firmware binaries so zero extra files remain
 rm -rf "$MODPATH/fw_patches"
 
+# Systemlessly patch /vendor/lib/libwvhidl.so so mediashell (running in u:r:priv_app:)
+# passes Widevine signRSA caller check required for Cast JWT auth & screen casting.
+WV_REL="vendor/lib/libwvhidl.so"
+WV_DST="$MODPATH/system/$WV_REL"
+MP=$(magisk --path 2>/dev/null || true)
+if [ -n "$MP" ] && [ -f "$MP/.magisk/mirror/$WV_REL" ]; then
+  WV_SRC="$MP/.magisk/mirror/$WV_REL"
+else
+  WV_SRC="/$WV_REL"
+fi
+
+if [ -f "$WV_SRC" ]; then
+  GREP_BIN="/system/bin/grep"
+  [ -x "$GREP_BIN" ] || GREP_BIN="grep"
+  WV_OFFS=$("$GREP_BIN" -boa 'mediashell_app' "$WV_SRC" 2>/dev/null | cut -d: -f1)
+  if [ -n "$WV_OFFS" ]; then
+    mkdir -p "$(dirname "$WV_DST")"
+    if cp -f "$WV_SRC" "$WV_DST"; then
+      WV_PATCHED=0
+      for OFF in $WV_OFFS; do
+        CUR=$(dd if="$WV_DST" bs=1 skip="$OFF" count=15 2>/dev/null | tr '\0' '@')
+        if [ "$CUR" = "mediashell_app@" ]; then
+          printf 'u:r:priv_app:\000\000' | dd of="$WV_DST" bs=1 seek="$OFF" conv=notrunc 2>/dev/null
+          NEW=$(dd if="$WV_DST" bs=1 skip="$OFF" count=15 2>/dev/null | tr '\0' '@')
+          if [ "$NEW" = "u:r:priv_app:@@" ]; then
+            WV_PATCHED=$((WV_PATCHED + 1))
+          fi
+        fi
+      done
+      if [ "$WV_PATCHED" -gt 0 ]; then
+        ui_print "- Patched libwvhidl.so for Cast signRSA / screen casting ($WV_PATCHED match)."
+      else
+        ui_print "- Warning: Failed to verify libwvhidl.so patch; skipping."
+        rm -f "$WV_DST"
+      fi
+    else
+      ui_print "- Warning: Failed to copy $WV_SRC; skipping Cast patch."
+    fi
+  elif "$GREP_BIN" -q 'u:r:priv_app:' "$WV_SRC" 2>/dev/null; then
+    mkdir -p "$(dirname "$WV_DST")"
+    cp -f "$WV_SRC" "$WV_DST" && \
+      ui_print "- Preserved existing patched libwvhidl.so for Cast signRSA."
+  else
+    ui_print "- libwvhidl.so does not need Cast signRSA patch; skipping."
+  fi
+fi
+
 # Auto-fix MGM (MindTheGapps) module if installed
 for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
   [ -d "$MGM_DIR/system" ] || continue
@@ -89,5 +136,6 @@ ui_print "- Clearing package_cache..."
 rm -rf /data/system/package_cache/*
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
+[ -f "$WV_DST" ] && chcon u:object_r:vendor_file:s0 "$WV_DST" 2>/dev/null || true
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755

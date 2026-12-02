@@ -120,6 +120,7 @@ if pm list packages com.jiofix.btaudio 2>/dev/null | grep -q "^package:com\.jiof
   pm enable com.jiofix.btaudio 2>/dev/null || true
   pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
   pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
+  pm grant com.jiofix.btaudio android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true
   appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi

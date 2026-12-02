@@ -29,12 +29,12 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
     - Systemlessly hides persistent/unused bloat via `.replace`: `AKA` (`com.jio.adc.aka`), `JioAppOptimizer` (`com.jio.appoptimizer`), `JioCommandReceiver` (`com.rjil.jio.stb.commandreceiver`), `JioSTBSetup` (`com.jiostb.fti`), `PODLogService` (`com.rjil.podlogservice`), `JioTalkback` (`com.android.talkback`), and `inputsource` (`com.jio.stb.tifextn`).
     - Disables `com.google.android.feedback`, stops the unused Live TV `lnt_dtvkit` daemon (`service.sh`), disables Android error-reporting/activity-logging flags (`send_action_app_error=0`, `activity_starts_logging_enabled=0`), and blocks `jiodeviceheartbeat-v4.jio.com` in `system/etc/hosts` (while keeping `com.jio.screensaver` intact).
   - Silences Jio proprietary boot video and wakeup chime (`post-fs-data.sh`, `system/media/`) and installs the Android TV 11 ADT-3 boot animation (from [khurramrizvi/atv11_bootanimation](https://github.com/khurramrizvi/atv11_bootanimation)).
-  - Auto-fixes MindTheGapps (`MGM`) module layout in `customize.sh` (moves `GoogleServicesFramework` to `/product/priv-app`, merges `privapp-permissions`, extracts 32-bit `lib/arm/*.so`).
+  - Auto-fixes MindTheGapps (`MGM`) module layout in `fix_mgm.sh` (both on install in `customize.sh` and before Magisk mount in `post-fs-data.sh` if `MGM` is flashed after `jio-fixes`: moves `GoogleServicesFramework` to `/product/priv-app`, merges `privapp-permissions`, extracts 32-bit `lib/arm/*.so`).
   - Prevents `com.jio.universalsetup` from wiping its local data on first run (`irlearn.xml`).
 
 ## Repository Layout
 
-- `customize.sh`, `service.sh`, `post-fs-data.sh`, `system.prop`, `module.prop`, `META-INF/` — Magisk module scripts & metadata
+- `customize.sh`, `fix_mgm.sh`, `service.sh`, `post-fs-data.sh`, `system.prop`, `module.prop`, `META-INF/` — Magisk module scripts & metadata
 - `system/` — Overlays, keylayout, boot animation, `.replace` markers, and prebuilt `JioBtAudioHelper.apk`
 - `fw_patches/` — Firmware-specific pre-patched `services.jar`, `PackageInstaller.apk`, and `DroidTvSettings.apk` (`23.1.11`, `24.1.39`, `25.1.9`)
 - `src/JioBtAudioHelper/` — Smali source files (`smali_classes2/com/jiofix/btaudio/`), `AndroidManifest.xml`, and `build_bt_helper.py`

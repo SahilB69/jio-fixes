@@ -5,12 +5,13 @@ MOD_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_DIR = os.path.join(MOD_DIR, "dist")
 OUT_ZIP = os.path.join(DIST_DIR, "jio-fixes.zip")
 
-EXCLUDE_DIRS = {".git", "dist", "__pycache__"}
+EXCLUDE_DIRS = {".git", "dist", "src", "__pycache__"}
 EXCLUDE_FILES = {".gitignore", ".gitattributes"}
 
 # Ensure LF line endings on all shell/prop/hosts/updater scripts
 LF_FILES = [
     "customize.sh",
+    "fix_mgm.sh",
     "module.prop",
     "post-fs-data.sh",
     "service.sh",

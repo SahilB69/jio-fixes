@@ -282,6 +282,12 @@
     invoke-virtual {p1, v5, v4}, Landroid/content/Intent;->getIntExtra(Ljava/lang/String;I)I
     move-result v1
     if-ne v1, v3, :cond_6a
+
+    invoke-virtual {p1, v2}, Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;)Landroid/os/Parcelable;
+    move-result-object v0
+    check-cast v0, Landroid/bluetooth/BluetoothDevice;
+    if-nez v0, :cond_check_hid_dev
+
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
     if-eqz v1, :cond_ftv_hint
     invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->onRemoteHint()V
@@ -289,6 +295,43 @@
     :cond_ftv_hint
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
     if-eqz v1, :cond_6a
+    invoke-virtual {v1}, Lcom/jiofix/btaudio/FireTvRemoteController;->onRemoteHint()V
+    return-void
+
+    :cond_check_hid_dev
+    invoke-virtual {v0}, Landroid/bluetooth/BluetoothDevice;->getName()Ljava/lang/String;
+    move-result-object v1
+    if-eqz v1, :cond_check_ftv_dev
+    const-string v3, "KMSWand"
+    invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v3
+    if-nez v3, :cond_jio_hint
+
+    const-string v3, "Smart_RCU"
+    invoke-virtual {v3, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v3
+    if-nez v3, :cond_jio_hint
+
+    sget-object v3, Ljava/util/Locale;->US:Ljava/util/Locale;
+    invoke-virtual {v1, v3}, Ljava/lang/String;->toUpperCase(Ljava/util/Locale;)Ljava/lang/String;
+    move-result-object v1
+    const-string v3, "JIO"
+    invoke-virtual {v1, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :cond_check_ftv_dev
+
+    :cond_jio_hint
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
+    if-eqz v1, :cond_6a
+    invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->onRemoteHint()V
+    return-void
+
+    :cond_check_ftv_dev
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
+    if-eqz v1, :cond_6a
+    invoke-virtual {v1, v0}, Lcom/jiofix/btaudio/FireTvRemoteController;->isCandidateDevice(Landroid/bluetooth/BluetoothDevice;)Z
+    move-result v3
+    if-eqz v3, :cond_6a
     invoke-virtual {v1}, Lcom/jiofix/btaudio/FireTvRemoteController;->onRemoteHint()V
 
     :cond_6a

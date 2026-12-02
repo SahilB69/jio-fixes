@@ -236,6 +236,80 @@
     return-void
 .end method
 
+.method public isCandidateDevice(Landroid/bluetooth/BluetoothDevice;)Z
+    .locals 4
+
+    const/4 v0, 0x0
+    if-nez p1, :cond_4
+    return v0
+
+    :cond_4
+    invoke-virtual {p1}, Landroid/bluetooth/BluetoothDevice;->getType()I
+    move-result v1
+    const/4 v2, 0x1
+    if-ne v1, v2, :cond_c
+    return v0
+
+    :cond_c
+    invoke-virtual {p1}, Landroid/bluetooth/BluetoothDevice;->getBluetoothClass()Landroid/bluetooth/BluetoothClass;
+    move-result-object v1
+    if-eqz v1, :cond_1c
+    invoke-virtual {v1}, Landroid/bluetooth/BluetoothClass;->getMajorDeviceClass()I
+    move-result v1
+    const/16 v3, 0x400
+    if-ne v1, v3, :cond_1c
+    return v0
+
+    :cond_1c
+    iget-object v1, p0, Lcom/jiofix/btaudio/FireTvRemoteController;->knownMac:Ljava/lang/String;
+    if-eqz v1, :cond_2c
+    invoke-virtual {p1}, Landroid/bluetooth/BluetoothDevice;->getAddress()Ljava/lang/String;
+    move-result-object v3
+    invoke-virtual {v1, v3}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v1
+    if-eqz v1, :cond_2c
+    return v2
+
+    :cond_2c
+    invoke-virtual {p1}, Landroid/bluetooth/BluetoothDevice;->getName()Ljava/lang/String;
+    move-result-object v1
+    if-nez v1, :cond_33
+    return v0
+
+    :cond_33
+    sget-object v3, Ljava/util/Locale;->US:Ljava/util/Locale;
+    invoke-virtual {v1, v3}, Ljava/lang/String;->toUpperCase(Ljava/util/Locale;)Ljava/lang/String;
+    move-result-object v1
+
+    const-string v3, "AR"
+    invoke-virtual {v1, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v3
+    if-nez v3, :cond_5a
+
+    const-string v3, "AMAZON"
+    invoke-virtual {v1, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v3
+    if-nez v3, :cond_5a
+
+    const-string v3, "FIRE TV"
+    invoke-virtual {v1, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v3
+    if-nez v3, :cond_5a
+
+    const-string v3, "ALEXA"
+    invoke-virtual {v1, v3}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+    move-result v3
+    if-eqz v3, :cond_59
+
+    goto :cond_5a
+
+    :cond_59
+    return v0
+
+    :cond_5a
+    return v2
+.end method
+
 .method private findCandidateDevice()Landroid/bluetooth/BluetoothDevice;
     .locals 6
     invoke-static {}, Landroid/bluetooth/BluetoothAdapter;->getDefaultAdapter()Landroid/bluetooth/BluetoothAdapter;
@@ -255,6 +329,9 @@
     move-result v3
     const/16 v4, 0xc
     if-ne v3, v4, :cond_1a
+    invoke-virtual {p0, v2}, Lcom/jiofix/btaudio/FireTvRemoteController;->isCandidateDevice(Landroid/bluetooth/BluetoothDevice;)Z
+    move-result v3
+    if-eqz v3, :cond_1a
     return-object v2
     :try_end_19
     .catch Ljava/lang/Throwable; {:try_start_c .. :try_end_19} :catch_1a
@@ -270,40 +347,15 @@
     invoke-interface {v0}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
     move-result-object v0
     :cond_25
-    :goto_25
     invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
     move-result v2
     if-eqz v2, :cond_66
     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
     move-result-object v2
     check-cast v2, Landroid/bluetooth/BluetoothDevice;
-    if-eqz v2, :cond_25
-
-    invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getType()I
+    invoke-virtual {p0, v2}, Lcom/jiofix/btaudio/FireTvRemoteController;->isCandidateDevice(Landroid/bluetooth/BluetoothDevice;)Z
     move-result v3
-    const/4 v4, 0x1
-    if-eq v3, v4, :cond_25
-
-    invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getName()Ljava/lang/String;
-    move-result-object v3
-    if-eqz v3, :cond_49
-    invoke-virtual {v3}, Ljava/lang/String;->toUpperCase()Ljava/lang/String;
-    move-result-object v4
-    const-string v5, "JIO"
-    invoke-virtual {v4, v5}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-    move-result v4
-    if-nez v4, :cond_25
-
-    :cond_49
-    invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getBluetoothClass()Landroid/bluetooth/BluetoothClass;
-    move-result-object v4
-    if-eqz v4, :cond_5a
-    invoke-virtual {v4}, Landroid/bluetooth/BluetoothClass;->getMajorDeviceClass()I
-    move-result v4
-    const/16 v5, 0x400
-    if-eq v4, v5, :cond_25
-
-    :cond_5a
+    if-eqz v3, :cond_25
     return-object v2
 
     :cond_66

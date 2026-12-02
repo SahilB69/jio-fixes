@@ -88,48 +88,7 @@ if [ -f "$WV_SRC" ]; then
 fi
 
 # Auto-fix MGM (MindTheGapps) module if installed
-for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
-  [ -d "$MGM_DIR/system" ] || continue
-  ui_print "- Found MGM module at $MGM_DIR; applying Jio STB GApps fixes..."
-
-  # Move GoogleServicesFramework from system_ext/priv-app to product/priv-app
-  GSF_SRC="$MGM_DIR/system/system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk"
-  GSF_DST_DIR="$MGM_DIR/system/product/priv-app/GoogleServicesFramework"
-  if [ -f "$GSF_SRC" ] && [ ! -f "$GSF_DST_DIR/GoogleServicesFramework.apk" ]; then
-    mkdir -p "$GSF_DST_DIR"
-    mv "$GSF_SRC" "$GSF_DST_DIR/GoogleServicesFramework.apk"
-    rmdir "$MGM_DIR/system/system_ext/priv-app/GoogleServicesFramework" 2>/dev/null || true
-    ui_print "  + Moved GoogleServicesFramework to /product/priv-app"
-  fi
-
-  # Merge GSF privapp-permissions into product XML
-  SE_XML="$MGM_DIR/system/system_ext/etc/permissions/privapp-permissions-google-se.xml"
-  P_XML="$MGM_DIR/system/product/etc/permissions/privapp-permissions-google-p.xml"
-  if [ -f "$SE_XML" ] && [ -f "$P_XML" ] && ! grep -q 'package="com.google.android.gsf"' "$P_XML"; then
-    GSF_BLOCK=$(sed -n '/<privapp-permissions package="com.google.android.gsf">/,/<\/privapp-permissions>/p' "$SE_XML")
-    if [ -n "$GSF_BLOCK" ]; then
-      awk -v block="$GSF_BLOCK" '/<\/permissions>/ { print block } { print }' "$P_XML" > "${P_XML}.tmp" && \
-        mv "${P_XML}.tmp" "$P_XML"
-      chmod 644 "$P_XML"
-      ui_print "  + Merged GSF privapp-permissions into product XML"
-    fi
-  fi
-
-  # Extract 32-bit armeabi-v7a .so libs into lib/arm/ for GmsCore, Cast, Katniss, Play Store
-  if command -v unzip >/dev/null 2>&1; then
-    for APP in PrebuiltGmsCorePano AndroidMediaShell Katniss Tubesky; do
-      APP_DIR="$MGM_DIR/system/product/priv-app/$APP"
-      APK="$APP_DIR/$APP.apk"
-      if [ -f "$APK" ] && [ -z "$(ls -A "$APP_DIR/lib/arm" 2>/dev/null)" ]; then
-        mkdir -p "$APP_DIR/lib/arm"
-        unzip -oq -j "$APK" "lib/armeabi-v7a/*.so" -d "$APP_DIR/lib/arm/" 2>/dev/null || true
-        chmod 755 "$APP_DIR/lib" "$APP_DIR/lib/arm" 2>/dev/null || true
-        chmod 644 "$APP_DIR/lib/arm/"*.so 2>/dev/null || true
-        ui_print "  + Extracted 32-bit lib/arm/*.so for $APP"
-      fi
-    done
-  fi
-done
+. "$MODPATH/fix_mgm.sh"
 
 # Clear package cache so Android re-scans patched system APKs
 ui_print "- Clearing package_cache..."
@@ -137,5 +96,6 @@ rm -rf /data/system/package_cache/*
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 [ -f "$WV_DST" ] && chcon u:object_r:vendor_file:s0 "$WV_DST" 2>/dev/null || true
+set_perm "$MODPATH/fix_mgm.sh" 0 0 0755
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755

@@ -2,6 +2,15 @@
 # service.sh — runs after boot_completed, applies and persists all core Android TV fixes
 
 while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done
+
+# Grant JioBtAudioHelper runtime/appops permissions immediately before BootReceiver runs
+if pm list packages com.jiofix.btaudio 2>/dev/null | grep -q "^package:com\.jiofix\.btaudio$"; then
+  pm enable com.jiofix.btaudio 2>/dev/null || true
+  pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
+  pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
+  pm grant com.jiofix.btaudio android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true
+  appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
+fi
 sleep 3
 
 # 1. Provisioning flags & Developer Options (Home key, SetupWraith & Settings fix)
@@ -115,13 +124,8 @@ EOF
   fi
 fi
 
-# 8. Enable and start JioBtAudioHelper (Fire TV BT popup + remote BT/IR volume auto-switch)
+# 8. Ensure JioBtAudioHelper service is running (Jio + Fire TV BT/IR volume auto-switch)
 if pm list packages com.jiofix.btaudio 2>/dev/null | grep -q "^package:com\.jiofix\.btaudio$"; then
-  pm enable com.jiofix.btaudio 2>/dev/null || true
-  pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
-  pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
-  pm grant com.jiofix.btaudio android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true
-  appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi
 

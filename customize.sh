@@ -89,9 +89,10 @@ fi
 # Auto-fix MGM (MindTheGapps) module if installed
 . "$MODPATH/fix_mgm.sh"
 
-# Clear package cache so Android re-scans patched system APKs
-ui_print "- Clearing package_cache..."
+# Clear package cache and overlay idmaps so Android re-scans patched system APKs/overlays
+ui_print "- Clearing package_cache & overlay idmaps..."
 rm -rf /data/system/package_cache/*
+rm -f /data/resource-cache/*DoubleTapHomeOverlay* /data/resource-cache/*TvSettingsOverlay*
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 [ -f "$WV_DST" ] && chcon u:object_r:vendor_file:s0 "$WV_DST" 2>/dev/null || true

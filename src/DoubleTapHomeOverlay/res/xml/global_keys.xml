@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<global_keys version="1">
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_TV" />
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F5" />
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F7" />
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F8" />
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F9" />
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F10" />
+</global_keys>

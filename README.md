@@ -10,10 +10,11 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
 
 ## Features
 
-- **Bluetooth Audio Helper (`system/app/JioBtAudioHelper`, `com.jiofix.btaudio`):**
+- **Bluetooth Audio Helper & Global Remote Key Handler (`system/app/JioBtAudioHelper`, `com.jiofix.btaudio`):**
   - Displays a Fire TV-style connect/disconnect overlay banner (`BtBannerOverlay`) when Bluetooth A2DP headphones connect or disconnect.
   - Automatically switches the WEIDA RTL8762C Jio BLE Remote (`JioRemoteController`) between **Bluetooth volume mode** (`08 F5 00`) when A2DP headphones connect and **Universal TV IR mode** (`08 F5 01`, preserving `07 F9 01`) when headphones disconnect, so volume keys seamlessly control Bluetooth headphone volume while connected and TV volume via IR when disconnected.
   - Automatically switches Amazon Fire TV Alexa Voice Remotes (`FireTvRemoteController`, KeyMap GATT service `fe151500` / control characteristic `fe151502`) between **BLE HID volume mode** (`NULL_ID_0`) when A2DP headphones connect and their saved **TV IR table UUID** when headphones disconnect, paired with a `PhoneWindowManager.interceptKeyBeforeQueueing` guard (`jiofix_ftv_ir_active`) in `services.jar` to suppress the remote's `BT_KEYPRESS` volume pulses (`0x0171`) from changing STB box volume while TV IR mode is active.
+  - Handles Jio BLE remote global keys (`GlobalKeyReceiver`, paired with `res/xml/global_keys.xml` in `DoubleTapHomeOverlay.apk`) to launch **Netflix** (`KEYCODE_F7`), **Hotstar** (`KEYCODE_F8`), **JioCinema** (`KEYCODE_F9`), **YouTube** (`KEYCODE_F10`, supporting `com.google.android.youtube.tv`, `org.smarttube.stable`, and `com.jio.yt`), **Live TV** (`KEYCODE_TV` → `com.fenyx.jtv`), and **Bluetooth Toggle** (`KEYCODE_F5` → `com.sahil.btshortcut`), while leaving `KEYCODE_F6` and `KEYCODE_HELP` unmapped.
 - **Seamless Bluetooth Connect/Disconnect (`service.sh`):**
   - Disables `com.jio.remote.btserver` so JioHome's phone-remote service does not create/remove external `MobileRemote` virtual QWERTY input devices on headphone ACL events (`Config changes=30`), preventing Home launcher and video playback (`PlaybackActivity`) reloads on Bluetooth headphone connect/disconnect.
 - **Google Cast & Screen Casting Fix (`customize.sh`):**
@@ -37,5 +38,6 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
 - `customize.sh`, `fix_mgm.sh`, `service.sh`, `post-fs-data.sh`, `system.prop`, `module.prop`, `META-INF/` — Magisk module scripts & metadata
 - `system/` — Overlays, keylayout, boot animation, `.replace` markers, and prebuilt `JioBtAudioHelper.apk`
 - `fw_patches/` — Firmware-specific pre-patched `services.jar`, `PackageInstaller.apk`, and `DroidTvSettings.apk` (`23.1.11`, `24.1.39`, `25.1.9`)
+- `src/DoubleTapHomeOverlay/` — `DoubleTapHomeOverlay.apk` manifest & XML resources (`global_keys.xml`, `integers.xml`)
 - `src/JioBtAudioHelper/` — Smali source files (`smali_classes2/com/jiofix/btaudio/`), `AndroidManifest.xml`, and `build_bt_helper.py`
 - `src/pack_module.py` — Zip packager & LF line-ending verifier

@@ -56,8 +56,12 @@ settings put global captive_portal_detection_enabled 0
 settings put global send_action_app_error 0
 settings put secure send_action_app_error 0
 settings put global activity_starts_logging_enabled 0
-settings put secure screensaver_components com.google.android.backdrop/com.google.android.backdrop.Backdrop
-settings put secure screensaver_enabled 1
+if pkg_in "$ALL_PKGS" "com.google.android.backdrop"; then
+  settings put global active_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
+  settings put global saved_config_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
+  settings put secure screensaver_components com.google.android.backdrop/com.google.android.backdrop.Backdrop
+  settings put secure screensaver_enabled 1
+fi
 
 # 4. Inactivity timer disable via settings
 settings put global jio_inactivity_config \
@@ -84,6 +88,7 @@ for pkg in \
   com.google.android.tungsten.setupwraith \
   com.droidlogic.mictoggle \
   com.jio.remote.btserver \
+  com.jio.screensaver \
   com.android.talkback \
   com.google.android.feedback \
   com.jio.stb.tifextn

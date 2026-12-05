@@ -38,12 +38,15 @@ for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
   if [ -f "$SE_XML" ] && [ -f "$P_XML" ] && ! grep -q 'package="com.google.android.gsf"' "$P_XML"; then
     GSF_BLOCK=$(sed -n '/<privapp-permissions package="com.google.android.gsf">/,/<\/privapp-permissions>/p' "$SE_XML")
     if [ -n "$GSF_BLOCK" ]; then
-      if awk -v block="$GSF_BLOCK" '/<\/permissions>/ { print block } { print }' "$P_XML" > "${P_XML}.tmp"; then
+      export GSF_BLOCK
+      if awk '/<\/permissions>/ { print ENVIRON["GSF_BLOCK"] } { print }' "$P_XML" > "${P_XML}.tmp"; then
+        unset GSF_BLOCK
         mv "${P_XML}.tmp" "$P_XML"
         chmod 644 "$P_XML"
         MGM_CHANGED=1
         mgm_log "  + Merged GSF privapp-permissions into product XML"
       else
+        unset GSF_BLOCK
         rm -f "${P_XML}.tmp"
       fi
     fi
@@ -54,9 +57,11 @@ for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
     for APP in PrebuiltGmsCorePano AndroidMediaShell Katniss Tubesky; do
       APP_DIR="$MGM_DIR/system/product/priv-app/$APP"
       APK="$APP_DIR/$APP.apk"
-      if [ -f "$APK" ] && [ -z "$(ls -A "$APP_DIR/lib/arm" 2>/dev/null)" ]; then
+      STAMP="$APP_DIR/lib/arm/.extracted"
+      if [ -f "$APK" ] && { [ -z "$(ls -A "$APP_DIR/lib/arm" 2>/dev/null)" ] || [ ! -f "$STAMP" ] || [ "$APK" -nt "$STAMP" ]; }; then
         mkdir -p "$APP_DIR/lib/arm"
         $UNZIP_CMD -oq -j "$APK" "lib/armeabi-v7a/*.so" -d "$APP_DIR/lib/arm/" 2>/dev/null || true
+        touch "$STAMP" 2>/dev/null || true
         chmod 755 "$APP_DIR/lib" "$APP_DIR/lib/arm" 2>/dev/null || true
         chmod 644 "$APP_DIR/lib/arm/"*.so 2>/dev/null || true
         MGM_CHANGED=1

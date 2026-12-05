@@ -91,6 +91,8 @@ for pkg in \
   com.jio.screensaver \
   com.android.talkback \
   com.google.android.feedback \
+  com.google.android.syncadapters.calendar \
+  com.android.providers.calendar \
   com.jio.stb.tifextn
 do
   if pkg_in "$ALL_PKGS" "$pkg" && ! pkg_in "$DISABLED_PKGS" "$pkg"; then

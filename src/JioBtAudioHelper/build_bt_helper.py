@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD_ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 SCRATCH = os.environ.get(
     "JIO_SCRATCH",
-    r"C:\Users\neo\Downloads\brain\16110043-0e05-432b-af4a-da2df3a3963d\scratch",
+    os.path.join(HERE, ".build"),
 )
 PROJ = os.path.join(SCRATCH, "bt_audio_helper")
 KW_SMALI = os.path.join(SCRATCH, "smali", "JioUniversalSetup_kw")

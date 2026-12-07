@@ -1,7 +1,14 @@
 #!/system/bin/sh
 # service.sh — runs after boot_completed, applies and persists all core Android TV fixes
 
-while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done
+MODDIR=${0%/*}
+
+BOOT_WAIT=0
+while [ "$(getprop sys.boot_completed)" != "1" ]; do
+  [ "$BOOT_WAIT" -ge 300 ] && exit 1
+  sleep 1
+  BOOT_WAIT=$((BOOT_WAIT + 1))
+done
 
 NL="
 "
@@ -101,23 +108,26 @@ do
   fi
 done
 
-for pkg in \
-  com.jio.doubletaphome.overlay \
-  com.jio.overlay.common \
-  com.jio.sdk \
-  com.jio.stb.bluetooth.profile.overlay \
-  com.jio.stb.rcuupdate \
-  com.jio.stb.settings.provider.overlay \
-  com.jio.tvsettings.overlay \
-  com.rjil.jiostbsetting \
-  com.jio.stb.jioservice \
-  com.jio.universalsetup \
-  com.iwedia.bluetoothconnectionservice
-do
-  if pkg_in "$DISABLED_PKGS" "$pkg"; then
-    pm enable "$pkg" 2>/dev/null || true
-  fi
-done
+if [ ! -f "$MODDIR/.packages_restored" ]; then
+  for pkg in \
+    com.jio.doubletaphome.overlay \
+    com.jio.overlay.common \
+    com.jio.sdk \
+    com.jio.stb.bluetooth.profile.overlay \
+    com.jio.stb.rcuupdate \
+    com.jio.stb.settings.provider.overlay \
+    com.jio.tvsettings.overlay \
+    com.rjil.jiostbsetting \
+    com.jio.stb.jioservice \
+    com.jio.universalsetup \
+    com.iwedia.bluetoothconnectionservice
+  do
+    if pkg_in "$DISABLED_PKGS" "$pkg"; then
+      pm enable "$pkg" 2>/dev/null || true
+    fi
+  done
+  touch "$MODDIR/.packages_restored" 2>/dev/null || true
+fi
 
 # 7. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run
 if pkg_in "$ALL_PKGS" "com.jio.universalsetup"; then

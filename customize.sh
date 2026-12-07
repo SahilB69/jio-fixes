@@ -32,6 +32,8 @@ if [ -n "$FW" ] && [ -d "$MODPATH/fw_patches/$FW" ]; then
         "$MODPATH/system/system_ext/priv-app/DroidTvSettings/DroidTvSettings.apk" || abort "! Failed to copy DroidTvSettings.apk"
 else
   ui_print "- No pre-patched system binaries for $BUILD_ID; installing universal fixes only."
+  # Remove the placeholder PackageInstaller/DroidTvSettings dirs (including their .replace
+  # markers) so stock system APKs remain active when no matching fw_patches exist.
   rm -rf "$MODPATH/system/priv-app/PackageInstaller" \
          "$MODPATH/system/system_ext/priv-app/DroidTvSettings"
 fi

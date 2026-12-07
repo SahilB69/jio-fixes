@@ -6,6 +6,9 @@
 mgm_log() {
   if command -v ui_print >/dev/null 2>&1; then
     ui_print "$1"
+  else
+    echo "$1"
+    log -t jio-fixes-mgm "$1" 2>/dev/null || true
   fi
 }
 
@@ -60,12 +63,15 @@ for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
       STAMP="$APP_DIR/lib/arm/.extracted"
       if [ -f "$APK" ] && { [ -z "$(ls -A "$APP_DIR/lib/arm" 2>/dev/null)" ] || [ ! -f "$STAMP" ] || [ "$APK" -nt "$STAMP" ]; }; then
         mkdir -p "$APP_DIR/lib/arm"
-        $UNZIP_CMD -oq -j "$APK" "lib/armeabi-v7a/*.so" -d "$APP_DIR/lib/arm/" 2>/dev/null || true
-        touch "$STAMP" 2>/dev/null || true
-        chmod 755 "$APP_DIR/lib" "$APP_DIR/lib/arm" 2>/dev/null || true
-        chmod 644 "$APP_DIR/lib/arm/"*.so 2>/dev/null || true
-        MGM_CHANGED=1
-        mgm_log "  + Extracted 32-bit lib/arm/*.so for $APP"
+        if $UNZIP_CMD -oq -j "$APK" "lib/armeabi-v7a/*.so" -d "$APP_DIR/lib/arm/" 2>/dev/null; then
+          touch "$STAMP" 2>/dev/null || true
+          chmod 755 "$APP_DIR/lib" "$APP_DIR/lib/arm" 2>/dev/null || true
+          chmod 644 "$APP_DIR/lib/arm/"*.so 2>/dev/null || true
+          MGM_CHANGED=1
+          mgm_log "  + Extracted 32-bit lib/arm/*.so for $APP"
+        else
+          mgm_log "  ! Failed to extract lib/arm/*.so for $APP; will retry next boot"
+        fi
       fi
     done
   fi

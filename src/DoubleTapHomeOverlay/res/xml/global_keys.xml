@@ -7,4 +7,6 @@
     <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F9" />
     <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F10" />
     <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F11" />
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_F12" />
+    <key component="com.jiofix.btaudio/.GlobalKeyReceiver" keyCode="KEYCODE_SETTINGS" />
 </global_keys>

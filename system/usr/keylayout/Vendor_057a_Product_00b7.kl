@@ -456,4 +456,5 @@ key usage 0x0c006a PROG_GREEN
 key usage 0x0c006e PROG_YELLOW
 key usage 0x0c006b F5
 key usage 0x0c0073 INFO
-key usage 0x0c0096 GUIDE
+key usage 0x0c0096 SETTINGS
+key usage 0x0c0227 F12

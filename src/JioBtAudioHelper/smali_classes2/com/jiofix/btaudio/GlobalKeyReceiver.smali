@@ -117,6 +117,49 @@
     return-void
 .end method
 
+.method private static launchAllApps(Landroid/content/Context;)V
+    .registers 4
+    if-nez p0, :cond_3
+    return-void
+
+    :cond_3
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+    move-result-object v0
+    new-instance v1, Landroid/content/Intent;
+    const-string v2, "android.intent.action.ALL_APPS"
+    invoke-direct {v1, v2}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    const v2, 0x10200000
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+    if-eqz v0, :cond_18
+    invoke-virtual {v1, v0}, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+    move-result-object v2
+    if-nez v2, :cond_25
+
+    :cond_18
+    new-instance v1, Landroid/content/Intent;
+    const-string v2, "android.intent.action.MAIN"
+    invoke-direct {v1, v2}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    const-string v2, "android.intent.category.HOME"
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->addCategory(Ljava/lang/String;)Landroid/content/Intent;
+    const v2, 0x10200000
+    invoke-virtual {v1, v2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    :cond_25
+    :try_start_25
+    invoke-virtual {p0, v1}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+    :try_end_28
+    .catch Ljava/lang/Throwable; {:try_start_25 .. :try_end_28} :catch_29
+
+    return-void
+
+    :catch_29
+    move-exception v0
+    const-string v1, "JioGlobalKey"
+    const-string v2, "launchAllApps failed"
+    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    return-void
+.end method
+
 .method public onReceive(Landroid/content/Context;Landroid/content/Intent;)V
     .registers 6
     if-eqz p1, :cond_47
@@ -154,9 +197,17 @@
     invoke-virtual {v0}, Landroid/view/KeyEvent;->getKeyCode()I
     move-result v0
     const/16 v1, 0xaa
-    if-ne v0, v1, :cond_switch
+    if-ne v0, v1, :cond_settings
 
     const-string v0, "com.fenyx.jtv"
+    invoke-static {p1, v0}, Lcom/jiofix/btaudio/GlobalKeyReceiver;->launchPackage(Landroid/content/Context;Ljava/lang/String;)Z
+    return-void
+
+    :cond_settings
+    const/16 v1, 0xb0
+    if-ne v0, v1, :cond_switch
+
+    const-string v0, "com.android.tv.settings"
     invoke-static {p1, v0}, Lcom/jiofix/btaudio/GlobalKeyReceiver;->launchPackage(Landroid/content/Context;Ljava/lang/String;)Z
     return-void
 
@@ -190,6 +241,10 @@
     :pswitch_f11
     const-string v0, "com.amazon.amazonvideo.livingroom"
     invoke-static {p1, v0}, Lcom/jiofix/btaudio/GlobalKeyReceiver;->launchPackage(Landroid/content/Context;Ljava/lang/String;)Z
+    return-void
+
+    :pswitch_f12
+    invoke-static {p1}, Lcom/jiofix/btaudio/GlobalKeyReceiver;->launchAllApps(Landroid/content/Context;)V
 
     :cond_47
     :goto_47
@@ -205,5 +260,6 @@
         :pswitch_40
         :pswitch_44
         :pswitch_f11
+        :pswitch_f12
     .end packed-switch
 .end method

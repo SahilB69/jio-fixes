@@ -447,7 +447,7 @@ led 0x0a CHARGING
 # Airtel Xstream BLE Remote (057a:00b7) overrides
 # Mapped by HID usage so keys sharing KEY_UNKNOWN (scancode 240) stay distinct
 key usage 0x0c0089 TV
-key usage 0x0c008d TV
+key usage 0x0c008d MEDIA_PLAY_PAUSE
 key usage 0x0c006c F7
 key usage 0x0c006d F10
 key usage 0x0c0072 F11

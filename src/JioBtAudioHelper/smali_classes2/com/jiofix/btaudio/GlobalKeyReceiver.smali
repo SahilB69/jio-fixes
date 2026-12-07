@@ -185,6 +185,11 @@
 
     :pswitch_44
     invoke-static {p1}, Lcom/jiofix/btaudio/GlobalKeyReceiver;->launchYouTube(Landroid/content/Context;)V
+    return-void
+
+    :pswitch_f11
+    const-string v0, "com.amazon.amazonvideo.livingroom"
+    invoke-static {p1, v0}, Lcom/jiofix/btaudio/GlobalKeyReceiver;->launchPackage(Landroid/content/Context;Ljava/lang/String;)Z
 
     :cond_47
     :goto_47
@@ -199,5 +204,6 @@
         :pswitch_3c
         :pswitch_40
         :pswitch_44
+        :pswitch_f11
     .end packed-switch
 .end method

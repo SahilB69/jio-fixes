@@ -99,6 +99,7 @@ for pkg in \
   com.google.android.feedback \
   com.google.android.syncadapters.calendar \
   com.android.providers.calendar \
+  com.android.music \
   com.jio.stb.tifextn
 do
   if pkg_in "$ALL_PKGS" "$pkg" && ! pkg_in "$DISABLED_PKGS" "$pkg"; then
@@ -106,6 +107,13 @@ do
     am force-stop "$pkg" 2>/dev/null || true
   fi
 done
+
+# Disable unused unexported Jio DeviceAdministrator receiver so BT ACL / USB
+# broadcasts stop logging BroadcastQueue Permission Denial on every connect/disconnect.
+if pkg_in "$ALL_PKGS" "com.rjil.jiostbsetting" && \
+   ! dumpsys package com.rjil.jiostbsetting 2>/dev/null | grep -A 5 "disabledComponents:" | grep -q "DeviceAdministrator"; then
+  pm disable com.rjil.jiostbsetting/.utils.DeviceAdministrator 2>/dev/null || true
+fi
 
 if [ ! -f "$MODDIR/.packages_restored" ]; then
   for pkg in \

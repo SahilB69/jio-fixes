@@ -468,6 +468,17 @@
     :cond_ca
     if-nez v0, :cond_f2
 
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->pendingBannerRunnable:Ljava/lang/Runnable;
+    if-eqz v1, :cond_cancel_done
+    iget-object v3, p0, Lcom/jiofix/btaudio/BtAudioService;->handler:Landroid/os/Handler;
+    if-eqz v3, :cond_cancel_clear
+    invoke-virtual {v3, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+
+    :cond_cancel_clear
+    const/4 v1, 0x0
+    iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->pendingBannerRunnable:Ljava/lang/Runnable;
+
+    :cond_cancel_done
     if-eqz v2, :cond_df
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
     invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getAddress()Ljava/lang/String;

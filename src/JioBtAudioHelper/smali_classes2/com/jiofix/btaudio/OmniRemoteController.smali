@@ -625,16 +625,20 @@
     const-string v1, "OmniRemoteCtrl"
     invoke-static {v1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    if-nez p1, :cond_done
+    if-nez p1, :cond_close_fail
     iget p1, p0, Lcom/jiofix/btaudio/OmniRemoteController;->inFlightMode:I
     if-ltz p1, :cond_done
     iput p1, p0, Lcom/jiofix/btaudio/OmniRemoteController;->appliedMode:I
     iget-object p1, p0, Lcom/jiofix/btaudio/OmniRemoteController;->handler:Landroid/os/Handler;
-    if-eqz p1, :cond_done
+    if-eqz p1, :cond_close_fail
     iget-object v0, p0, Lcom/jiofix/btaudio/OmniRemoteController;->closeRunnable:Ljava/lang/Runnable;
     invoke-virtual {p1, v0}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
     const-wide/16 v1, 0x1f4
     invoke-virtual {p1, v0, v1, v2}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+    return-void
+
+    :cond_close_fail
+    invoke-direct {p0}, Lcom/jiofix/btaudio/OmniRemoteController;->closeGatt()V
 
     :cond_done
     return-void

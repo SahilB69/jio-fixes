@@ -135,7 +135,18 @@ if [ ! -f "$MODDIR/.packages_restored" ]; then
   touch "$MODDIR/.packages_restored" 2>/dev/null || true
 fi
 
-# 7. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run
+# 7. Wait for dev.bootcomplete=1 & User 0 CE storage unlock (FBE) before touching CE paths or starting services
+i=0
+while [ "$i" -lt 30 ]; do
+  if [ "$(getprop dev.bootcomplete)" = "1" ] && \
+     { [ "$(getprop ro.crypto.type)" != "file" ] || [ "$(getprop sys.user.0.ce_available)" = "true" ]; }; then
+    break
+  fi
+  sleep 1
+  i=$((i + 1))
+done
+
+# 8. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run
 if pkg_in "$ALL_PKGS" "com.jio.universalsetup"; then
   if [ ! -d /data/user/0/com.jio.universalsetup ]; then
     pm uninstall --user 0 com.jio.universalsetup 2>/dev/null || true
@@ -158,15 +169,10 @@ EOF
   fi
 fi
 
-# 8. Ensure JioBtAudioHelper service is running (Jio + Airtel Omni BT/IR volume auto-switch)
+# 9. Ensure JioBtAudioHelper service is running (Jio + Airtel Omni BT/IR volume auto-switch)
 if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi
 
-# 9. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
-i=0
-while [ "$(getprop dev.bootcomplete)" != "1" ] && [ "$i" -lt 15 ]; do
-  sleep 1
-  i=$((i + 1))
-done
+# 10. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
 stop lnt_dtvkit 2>/dev/null || true

@@ -91,10 +91,13 @@ fi
 # Auto-fix MGM (MindTheGapps) module if installed
 . "$MODPATH/fix_mgm.sh"
 
-# Clear package cache, dalvik cache for services.jar, and overlay idmaps so Android re-scans patched system APKs/overlays
+# Clear package cache, dalvik cache for patched/bundled APKs & framework, and overlay idmaps so Android re-scans them
 ui_print "- Clearing package_cache & overlay idmaps..."
 rm -rf /data/system/package_cache/*
-rm -f /data/dalvik-cache/*/*services.jar*
+rm -f /data/dalvik-cache/*/*services.jar* \
+      /data/dalvik-cache/*/*JioBtAudioHelper* \
+      /data/dalvik-cache/*/*PackageInstaller* \
+      /data/dalvik-cache/*/*DroidTvSettings*
 rm -f /data/resource-cache/*DoubleTapHomeOverlay* /data/resource-cache/*TvSettingsOverlay*
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644

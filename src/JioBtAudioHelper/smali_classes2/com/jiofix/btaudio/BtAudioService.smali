@@ -491,6 +491,25 @@
     :cond_ca
     if-nez v0, :cond_f2
 
+    const/4 v4, 0x0
+    if-eqz v2, :cond_disc_check_prev
+    invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getAddress()Ljava/lang/String;
+    move-result-object v3
+    if-eqz v3, :cond_disc_check_prev
+    iget-object v4, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
+    invoke-virtual {v4, v3}, Ljava/util/HashSet;->remove(Ljava/lang/Object;)Z
+    move-result v4
+    iget-object v5, p0, Lcom/jiofix/btaudio/BtAudioService;->batteryLevels:Ljava/util/HashMap;
+    invoke-virtual {v5, v3}, Ljava/util/HashMap;->remove(Ljava/lang/Object;)Ljava/lang/Object;
+
+    :cond_disc_check_prev
+    if-nez v4, :cond_disc_confirmed
+    const/4 v3, 0x2
+    if-eq v1, v3, :cond_disc_confirmed
+    const/4 v3, 0x3
+    if-ne v1, v3, :cond_f2
+
+    :cond_disc_confirmed
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->pendingBannerRunnable:Ljava/lang/Runnable;
     if-eqz v1, :cond_cancel_done
     iget-object v3, p0, Lcom/jiofix/btaudio/BtAudioService;->handler:Landroid/os/Handler;
@@ -505,15 +524,6 @@
     const/4 v1, 0x0
     iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->activeBannerMac:Ljava/lang/String;
     if-eqz v2, :cond_df
-    invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getAddress()Ljava/lang/String;
-    move-result-object v3
-    if-eqz v3, :cond_disc_name
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
-    invoke-virtual {v1, v3}, Ljava/util/HashSet;->remove(Ljava/lang/Object;)Z
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->batteryLevels:Ljava/util/HashMap;
-    invoke-virtual {v1, v3}, Ljava/util/HashMap;->remove(Ljava/lang/Object;)Ljava/lang/Object;
-
-    :cond_disc_name
     invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getName()Ljava/lang/String;
     move-result-object v1
     goto :goto_e0
@@ -661,6 +671,16 @@
     :cond_clr_macs
     iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
     invoke-virtual {v0}, Ljava/util/HashSet;->clear()V
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
+    if-eqz v0, :cond_disc_omni
+    invoke-virtual {v0, v1}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
+
+    :cond_disc_omni
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
+    if-eqz v0, :cond_disc_done
+    invoke-virtual {v0, v1}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
+
+    :cond_disc_done
     return-void
 .end method
 

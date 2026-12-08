@@ -29,7 +29,6 @@ if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
   fi
   pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
   pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
-  pm grant com.jiofix.btaudio android.permission.WRITE_SECURE_SETTINGS 2>/dev/null || true
   appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
 fi
 
@@ -152,7 +151,7 @@ EOF
   fi
 fi
 
-# 8. Ensure JioBtAudioHelper service is running (Jio + Fire TV BT/IR volume auto-switch)
+# 8. Ensure JioBtAudioHelper service is running (Jio + Airtel Omni BT/IR volume auto-switch)
 if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi

@@ -33,8 +33,6 @@
 
 .field private receiverRegistered:Z
 
-.field private fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-
 .field private omniController:Lcom/jiofix/btaudio/OmniRemoteController;
 
 .field private remoteController:Lcom/jiofix/btaudio/JioRemoteController;
@@ -216,22 +214,6 @@
     return-void
 
     :cond_a2
-    const-string v1, "com.jiofix.btaudio.ACTION_FTV_CMD"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :cond_ftv_next
-    const-string v1, "cmd"
-    invoke-virtual {p1, v1}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-    if-eqz v2, :cond_ftv_done
-    if-eqz v1, :cond_ftv_done
-    invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/FireTvRemoteController;->debugCmd(Ljava/lang/String;)V
-
-    :cond_ftv_done
-    return-void
-
-    :cond_ftv_next
     const-string v1, "com.jiofix.btaudio.ACTION_OMNI_CMD"
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
@@ -317,13 +299,8 @@
     if-nez v0, :cond_check_hid_dev
 
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
-    if-eqz v1, :cond_ftv_hint
-    invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->onRemoteHint()V
-
-    :cond_ftv_hint
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
     if-eqz v1, :cond_omni_hint
-    invoke-virtual {v1}, Lcom/jiofix/btaudio/FireTvRemoteController;->onRemoteHint()V
+    invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->onRemoteHint()V
 
     :cond_omni_hint
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
@@ -334,7 +311,7 @@
     :cond_check_hid_dev
     invoke-virtual {v0}, Landroid/bluetooth/BluetoothDevice;->getName()Ljava/lang/String;
     move-result-object v1
-    if-eqz v1, :cond_check_ftv_dev
+    if-eqz v1, :cond_check_omni_dev
     const-string v3, "KMSWand"
     invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v3
@@ -351,21 +328,13 @@
     const-string v3, "JIO"
     invoke-virtual {v1, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
     move-result v1
-    if-eqz v1, :cond_check_ftv_dev
+    if-eqz v1, :cond_check_omni_dev
 
     :cond_jio_hint
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
     if-eqz v1, :cond_6a
     invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->onRemoteHint()V
     return-void
-
-    :cond_check_ftv_dev
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-    if-eqz v1, :cond_check_omni_dev
-    invoke-virtual {v1, v0}, Lcom/jiofix/btaudio/FireTvRemoteController;->isCandidateDevice(Landroid/bluetooth/BluetoothDevice;)Z
-    move-result v3
-    if-eqz v3, :cond_check_omni_dev
-    invoke-virtual {v1}, Lcom/jiofix/btaudio/FireTvRemoteController;->onRemoteHint()V
 
     :cond_check_omni_dev
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
@@ -423,11 +392,6 @@
     const/4 v3, 0x1
     invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
 
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-    if-eqz v1, :cond_ftv_a2dp_on
-    invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/FireTvRemoteController;->setBtAudioActive(Z)V
-
-    :cond_ftv_a2dp_on
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
     if-eqz v1, :cond_omni_a2dp_on
     invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
@@ -476,11 +440,6 @@
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
     invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
 
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-    if-eqz v1, :cond_omni_a2dp_off
-    invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/FireTvRemoteController;->setBtAudioActive(Z)V
-
-    :cond_omni_a2dp_off
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
     if-eqz v1, :cond_f2
     invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
@@ -536,11 +495,6 @@
 
     iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
     invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
-    iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-    if-eqz v2, :cond_ftv_proxy_done
-    invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/FireTvRemoteController;->setBtAudioActive(Z)V
-
-    :cond_ftv_proxy_done
     iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
     if-eqz v2, :cond_omni_proxy_done
     invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
@@ -576,11 +530,6 @@
     iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
     invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->init()V
 
-    new-instance v1, Lcom/jiofix/btaudio/FireTvRemoteController;
-    invoke-direct {v1, p0, v0}, Lcom/jiofix/btaudio/FireTvRemoteController;-><init>(Landroid/content/Context;Landroid/os/Handler;)V
-    iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-    invoke-virtual {v1}, Lcom/jiofix/btaudio/FireTvRemoteController;->init()V
-
     new-instance v1, Lcom/jiofix/btaudio/OmniRemoteController;
     invoke-direct {v1, p0, v0}, Lcom/jiofix/btaudio/OmniRemoteController;-><init>(Landroid/content/Context;Landroid/os/Handler;)V
     iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
@@ -601,8 +550,6 @@
     const-string v2, "com.jiofix.btaudio.ACTION_TEST_BANNER"
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     const-string v2, "com.jiofix.btaudio.ACTION_IR_CMD"
-    invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
-    const-string v2, "com.jiofix.btaudio.ACTION_FTV_CMD"
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     const-string v2, "com.jiofix.btaudio.ACTION_OMNI_CMD"
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
@@ -672,11 +619,6 @@
     invoke-virtual {v0}, Lcom/jiofix/btaudio/JioRemoteController;->destroy()V
 
     :cond_2c
-    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->fireTvController:Lcom/jiofix/btaudio/FireTvRemoteController;
-    if-eqz v0, :cond_ftv_destroy
-    invoke-virtual {v0}, Lcom/jiofix/btaudio/FireTvRemoteController;->destroy()V
-
-    :cond_ftv_destroy
     iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
     if-eqz v0, :cond_omni_destroy
     invoke-virtual {v0}, Lcom/jiofix/btaudio/OmniRemoteController;->destroy()V
@@ -696,10 +638,6 @@
     move-result p3
     if-nez p3, :cond_18
     const-string p3, "com.jiofix.btaudio.ACTION_IR_CMD"
-    invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result p3
-    if-nez p3, :cond_18
-    const-string p3, "com.jiofix.btaudio.ACTION_FTV_CMD"
     invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result p3
     if-nez p3, :cond_18

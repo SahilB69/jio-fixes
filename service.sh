@@ -111,7 +111,7 @@ done
 # Disable unused unexported Jio DeviceAdministrator receiver so BT ACL / USB
 # broadcasts stop logging BroadcastQueue Permission Denial on every connect/disconnect.
 if pkg_in "$ALL_PKGS" "com.rjil.jiostbsetting" && \
-   ! dumpsys package com.rjil.jiostbsetting 2>/dev/null | grep -A 5 "disabledComponents:" | grep -q "DeviceAdministrator"; then
+   ! dumpsys package com.rjil.jiostbsetting 2>/dev/null | sed -n '/disabledComponents:/,/enabledComponents:/p' | grep -q "DeviceAdministrator"; then
   pm disable com.rjil.jiostbsetting/.utils.DeviceAdministrator 2>/dev/null || true
 fi
 

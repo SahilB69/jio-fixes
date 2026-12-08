@@ -22,57 +22,63 @@ pkg_in() {
 ALL_PKGS=$(pm list packages 2>/dev/null | tr -d '\r')
 DISABLED_PKGS=$(pm list packages -d 2>/dev/null | tr -d '\r')
 
-# Grant JioBtAudioHelper runtime/appops permissions immediately before BootReceiver runs
-if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
-  if pkg_in "$DISABLED_PKGS" "com.jiofix.btaudio"; then
-    pm enable com.jiofix.btaudio 2>/dev/null || true
+# Re-enable JioBtAudioHelper if disabled
+if pkg_in "$ALL_PKGS" "com.jiofix.btaudio" && pkg_in "$DISABLED_PKGS" "com.jiofix.btaudio"; then
+  pm enable com.jiofix.btaudio 2>/dev/null || true
+fi
+
+# One-time permissions & system settings (reset automatically on module upgrade)
+if [ ! -f "$MODDIR/.boot_config_applied" ]; then
+  if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
+    pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
+    pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
+    appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
   fi
-  pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
-  pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
-  appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
+
+  # 1. Provisioning flags & Developer Options (Home key, SetupWraith & Settings fix)
+  settings put secure user_setup_complete 1
+  settings put global device_provisioned 1
+  settings put secure tv_user_setup_complete 1
+  settings put global development_settings_enabled 1
+
+  # 2. Voice services (Mic/Voice key fix)
+  settings put secure voice_interaction_service \
+    com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
+  settings put secure assistant \
+    com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
+  settings put secure voice_recognition_service \
+    com.google.android.katniss/com.google.android.apps.tvsearch.voice.recognition.KatnissRecognitionService
+
+  pm grant com.google.android.katniss android.permission.RECORD_AUDIO 2>/dev/null || true
+
+  # 3. HDMI-CEC, Captive Portal & Backdrop Screensaver
+  settings put global hdmi_control_enabled 1
+  settings put global hdmi_control_auto_device_off_enabled 1
+  # Default CEC volume control to off so STB volume keys work on all TVs;
+  # users with CEC-volume-capable TVs/AVRs can toggle it in Display & Sound -> HDMI CEC.
+  case "$(settings get global hdmi_control_volume_control_enabled 2>/dev/null | tr -d '\r')" in
+    0|1) ;;
+    *) settings put global hdmi_control_volume_control_enabled 0 ;;
+  esac
+  settings put global captive_portal_mode 0
+  settings put global captive_portal_detection_enabled 0
+  settings put global send_action_app_error 0
+  settings put secure send_action_app_error 0
+  settings put global activity_starts_logging_enabled 0
+  if pkg_in "$ALL_PKGS" "com.google.android.backdrop"; then
+    settings put global active_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
+    settings put global saved_config_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
+    settings put secure screensaver_components com.google.android.backdrop/com.google.android.backdrop.Backdrop
+    settings put secure screensaver_enabled 1
+  fi
+
+  # 4. Inactivity timer disable via settings
+  settings put global jio_inactivity_config \
+    '{"inactivity_status_modified_time":1420050614948,"inactivity_status":false,"inactivity_window_timeout":0}'
+  settings put global jio_inactivity_dismiss 1
+
+  touch "$MODDIR/.boot_config_applied" 2>/dev/null || true
 fi
-
-# 1. Provisioning flags & Developer Options (Home key, SetupWraith & Settings fix)
-settings put secure user_setup_complete 1
-settings put global device_provisioned 1
-settings put secure tv_user_setup_complete 1
-settings put global development_settings_enabled 1
-
-# 2. Voice services (Mic/Voice key fix)
-settings put secure voice_interaction_service \
-  com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
-settings put secure assistant \
-  com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
-settings put secure voice_recognition_service \
-  com.google.android.katniss/com.google.android.apps.tvsearch.voice.recognition.KatnissRecognitionService
-
-pm grant com.google.android.katniss android.permission.RECORD_AUDIO 2>/dev/null || true
-
-# 3. HDMI-CEC, Captive Portal & Backdrop Screensaver
-settings put global hdmi_control_enabled 1
-settings put global hdmi_control_auto_device_off_enabled 1
-# Default CEC volume control to off so STB volume keys work on all TVs;
-# users with CEC-volume-capable TVs/AVRs can toggle it in Display & Sound -> HDMI CEC.
-case "$(settings get global hdmi_control_volume_control_enabled 2>/dev/null | tr -d '\r')" in
-  0|1) ;;
-  *) settings put global hdmi_control_volume_control_enabled 0 ;;
-esac
-settings put global captive_portal_mode 0
-settings put global captive_portal_detection_enabled 0
-settings put global send_action_app_error 0
-settings put secure send_action_app_error 0
-settings put global activity_starts_logging_enabled 0
-if pkg_in "$ALL_PKGS" "com.google.android.backdrop"; then
-  settings put global active_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
-  settings put global saved_config_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
-  settings put secure screensaver_components com.google.android.backdrop/com.google.android.backdrop.Backdrop
-  settings put secure screensaver_enabled 1
-fi
-
-# 4. Inactivity timer disable via settings
-settings put global jio_inactivity_config \
-  '{"inactivity_status_modified_time":1420050614948,"inactivity_status":false,"inactivity_window_timeout":0}'
-settings put global jio_inactivity_dismiss 1
 
 # 5. Enable MicBridge accessibility service if installed
 if pkg_in "$ALL_PKGS" "dev.dedsec.micbridge"; then

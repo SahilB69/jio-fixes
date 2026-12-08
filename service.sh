@@ -94,6 +94,7 @@ fi
 # 6. Package state enforcement (only toggle if needed)
 # Disable Jio bloat + com.jio.remote.btserver (prevents virtual MobileRemote QWERTY
 # input creation/removal on BT audio connect/disconnect that forces launcher/video reloads)
+# + JioSettings / JioService / JioRcuUpdate (Android TV Settings replaces JioSettings)
 for pkg in \
   com.android.app.jio.voiceassist \
   com.jiostb.inactivitytimer \
@@ -106,7 +107,10 @@ for pkg in \
   com.google.android.syncadapters.calendar \
   com.android.providers.calendar \
   com.android.music \
-  com.jio.stb.tifextn
+  com.jio.stb.tifextn \
+  com.rjil.jiostbsetting \
+  com.jio.stb.jioservice \
+  com.jio.stb.rcuupdate
 do
   if pkg_in "$ALL_PKGS" "$pkg" && ! pkg_in "$DISABLED_PKGS" "$pkg"; then
     pm disable-user --user 0 "$pkg" 2>/dev/null || true
@@ -114,30 +118,13 @@ do
   fi
 done
 
-# Disable hijacking/unused JioSettings components:
-# - .utils.DeviceAdministrator: stops BroadcastQueue Permission Denial logs on BT ACL / USB events
-# - .MainActivity: stops Jio Settings (priority 999) from hijacking android.settings.WIFI_SETTINGS & SETTINGS
-if pkg_in "$ALL_PKGS" "com.rjil.jiostbsetting"; then
-  JIO_SET_DIS=$(dumpsys package com.rjil.jiostbsetting 2>/dev/null | sed -n '/disabledComponents:/,/enabledComponents:/p')
-  for comp in utils.DeviceAdministrator MainActivity; do
-    case "$JIO_SET_DIS" in
-      *"com.rjil.jiostbsetting.$comp"*) ;;
-      *) pm disable "com.rjil.jiostbsetting/.$comp" 2>/dev/null || true ;;
-    esac
-  done
-fi
-
 if [ ! -f "$MODDIR/.packages_restored" ]; then
   for pkg in \
     com.jio.doubletaphome.overlay \
     com.jio.overlay.common \
-    com.jio.sdk \
     com.jio.stb.bluetooth.profile.overlay \
-    com.jio.stb.rcuupdate \
     com.jio.stb.settings.provider.overlay \
     com.jio.tvsettings.overlay \
-    com.rjil.jiostbsetting \
-    com.jio.stb.jioservice \
     com.jio.universalsetup \
     com.iwedia.bluetoothconnectionservice
   do

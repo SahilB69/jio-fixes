@@ -21,6 +21,8 @@
 
 .field private handler:Landroid/os/Handler;
 
+.field private volatile lastWarmMs:J
+
 .field private overlay:Lcom/jiofix/btaudio/BtBannerOverlay;
 
 .field private pendingBannerRunnable:Ljava/lang/Runnable;
@@ -190,6 +192,14 @@
     return-void
 
     :cond_a
+    const-string v1, "com.jiofix.btaudio.ACTION_WARM_A2DP"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :cond_warm_next
+    invoke-direct {p0}, Lcom/jiofix/btaudio/BtAudioService;->warmA2dp()V
+    return-void
+
+    :cond_warm_next
     const-string v1, "com.jiofix.btaudio.ACTION_IR_CMD"
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
@@ -596,6 +606,8 @@
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     const-string v2, "com.jiofix.btaudio.ACTION_OMNI_CMD"
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
+    const-string v2, "com.jiofix.btaudio.ACTION_WARM_A2DP"
+    invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     invoke-virtual {p0, v0, v1}, Lcom/jiofix/btaudio/BtAudioService;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
     const/4 v0, 0x1
     iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->receiverRegistered:Z
@@ -693,6 +705,10 @@
     if-nez p3, :cond_18
     const-string p3, "com.jiofix.btaudio.ACTION_OMNI_CMD"
     invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result p3
+    if-nez p3, :cond_18
+    const-string p3, "com.jiofix.btaudio.ACTION_WARM_A2DP"
+    invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result p2
     if-eqz p2, :cond_1c
 
@@ -702,6 +718,38 @@
     :cond_1c
     const/4 p1, 0x1
     return p1
+.end method
+
+.method private warmA2dp()V
+    .registers 8
+    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
+    move-result-wide v0
+    iget-wide v2, p0, Lcom/jiofix/btaudio/BtAudioService;->lastWarmMs:J
+    sub-long v2, v0, v2
+    const-wide/16 v4, 0xbb8
+    cmp-long v6, v2, v4
+    if-gez v6, :cond_check_music
+    return-void
+
+    :cond_check_music
+    const-string v2, "audio"
+    invoke-virtual {p0, v2}, Lcom/jiofix/btaudio/BtAudioService;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Landroid/media/AudioManager;
+    if-eqz v2, :cond_go
+    invoke-virtual {v2}, Landroid/media/AudioManager;->isMusicActive()Z
+    move-result v2
+    if-eqz v2, :cond_go
+    return-void
+
+    :cond_go
+    iput-wide v0, p0, Lcom/jiofix/btaudio/BtAudioService;->lastWarmMs:J
+    new-instance v0, Ljava/lang/Thread;
+    new-instance v1, Lcom/jiofix/btaudio/BtAudioService$WarmA2dpRunnable;
+    invoke-direct {v1, p0}, Lcom/jiofix/btaudio/BtAudioService$WarmA2dpRunnable;-><init>(Lcom/jiofix/btaudio/BtAudioService;)V
+    invoke-direct {v0, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
+    return-void
 .end method
 
 .method public showConnectedBannerForDevice(Landroid/bluetooth/BluetoothDevice;)V

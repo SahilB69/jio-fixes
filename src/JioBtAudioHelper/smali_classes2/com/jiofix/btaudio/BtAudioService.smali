@@ -628,8 +628,6 @@
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     const-string v2, "com.jiofix.btaudio.ACTION_OMNI_CMD"
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
-    const-string v2, "com.jiofix.btaudio.ACTION_WARM_A2DP"
-    invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     invoke-virtual {p0, v0, v1}, Lcom/jiofix/btaudio/BtAudioService;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
     const/4 v0, 0x1
     iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->receiverRegistered:Z

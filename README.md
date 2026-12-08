@@ -11,7 +11,7 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
 ## Features
 
 - **Bluetooth Audio Helper & Global Remote Key Handler (`system/app/JioBtAudioHelper`, `com.jiofix.btaudio`):**
-  - Displays a Fire TV-style connect/disconnect overlay banner (`BtBannerOverlay`) when Bluetooth A2DP headphones connect or disconnect.
+  - Displays a sleek connect/disconnect overlay banner (`BtBannerOverlay`) when Bluetooth A2DP headphones connect or disconnect.
   - Automatically switches the WEIDA RTL8762C Jio BLE Remote (`JioRemoteController`) between **Bluetooth volume mode** (`08 F5 00`) when A2DP headphones connect and **Universal TV IR mode** (`08 F5 01`, preserving `07 F9 01`) when headphones disconnect, so volume keys seamlessly control Bluetooth headphone volume while connected and TV volume via IR when disconnected (initializing the Kehwin SDK only when a Jio remote is bonded/connected so Airtel-only setups avoid 500ms background polling).
   - Automatically switches Airtel Xstream / Omni BLE remotes (`057a:00b7`, `OmniRemoteController`, Omni SSU GATT service `c88d51cb-efda-4708-8e72-cd9e79110171` / characteristic `ea3dddca-cee7-4ada-becf-83e1a94d092a`) between **BT HID volume mode** (`D0 2F 00 02 01 FE`) when A2DP headphones connect and **TV IR volume mode** (`D0 2F 00 02 01 00`) when headphones disconnect.
   - Eliminates 1–1.5s skipped audio at the start of cold Bluetooth A2DP playback (`ACTION_WARM_A2DP`, `WarmA2dpRunnable`) by pre-warming the A2DP PCM output in `BtAudioService` when `MediaFocusControl.requestAudioFocus()` grants audio focus while BT A2DP is actively connected, paired with a 60s `ro.audio.flinger_standbytime_ms=60000` standby timeout in `system.prop`.

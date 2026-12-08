@@ -53,7 +53,7 @@
 
     # Outer badge circle
     if-eqz p1, :cond_1c
-    const v7, -0xe09015    # 0xFF1F6FEB (Fire TV sapphire accent)
+    const v7, -0xe09015    # 0xFF1F6FEB (sapphire blue accent)
     goto :goto_1f
     :cond_1c
     const v7, -0xb8b0a7    # 0xFF474F59 (muted slate)

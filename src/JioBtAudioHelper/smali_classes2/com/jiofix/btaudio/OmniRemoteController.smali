@@ -543,6 +543,19 @@
     .end array-data
 .end method
 
+.method isCurrentGatt(Landroid/bluetooth/BluetoothGatt;)Z
+    .locals 1
+    if-eqz p1, :cond_false
+    iget-object v0, p0, Lcom/jiofix/btaudio/OmniRemoteController;->gatt:Landroid/bluetooth/BluetoothGatt;
+    if-ne p1, v0, :cond_false
+    const/4 v0, 0x1
+    return v0
+
+    :cond_false
+    const/4 v0, 0x0
+    return v0
+.end method
+
 .method public onGattCharChanged([B)V
     .locals 5
     const-string v0, "OmniRemoteCtrl"

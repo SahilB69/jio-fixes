@@ -45,6 +45,15 @@
 .method public run()V
     .locals 4
     iget v0, p0, Lcom/jiofix/btaudio/OmniRemoteController$Task;->kind:I
+    if-eqz v0, :cond_dispatch
+    iget-object v1, p0, Lcom/jiofix/btaudio/OmniRemoteController$Task;->ctrl:Lcom/jiofix/btaudio/OmniRemoteController;
+    iget-object v2, p0, Lcom/jiofix/btaudio/OmniRemoteController$Task;->gatt:Landroid/bluetooth/BluetoothGatt;
+    invoke-virtual {v1, v2}, Lcom/jiofix/btaudio/OmniRemoteController;->isCurrentGatt(Landroid/bluetooth/BluetoothGatt;)Z
+    move-result v1
+    if-nez v1, :cond_dispatch
+    return-void
+
+    :cond_dispatch
     packed-switch v0, :pswitch_data_0
     return-void
 

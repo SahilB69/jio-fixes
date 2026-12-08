@@ -724,6 +724,12 @@
 
 .method private warmA2dp()V
     .registers 8
+    invoke-direct {p0}, Lcom/jiofix/btaudio/BtAudioService;->isA2dpStillConnected()Z
+    move-result v0
+    if-nez v0, :cond_bt_on
+    return-void
+
+    :cond_bt_on
     invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
     move-result-wide v0
     iget-wide v2, p0, Lcom/jiofix/btaudio/BtAudioService;->lastWarmMs:J

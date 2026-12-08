@@ -629,6 +629,14 @@
     iget p1, p0, Lcom/jiofix/btaudio/OmniRemoteController;->inFlightMode:I
     if-ltz p1, :cond_done
     iput p1, p0, Lcom/jiofix/btaudio/OmniRemoteController;->appliedMode:I
+    iget-boolean v0, p0, Lcom/jiofix/btaudio/OmniRemoteController;->hasDesiredMode:Z
+    if-eqz v0, :cond_sched_close
+    iget-boolean v0, p0, Lcom/jiofix/btaudio/OmniRemoteController;->desiredBtMode:Z
+    if-eq v0, p1, :cond_sched_close
+    invoke-virtual {p0}, Lcom/jiofix/btaudio/OmniRemoteController;->maybeApply()V
+    return-void
+
+    :cond_sched_close
     iget-object p1, p0, Lcom/jiofix/btaudio/OmniRemoteController;->handler:Landroid/os/Handler;
     if-eqz p1, :cond_close_fail
     iget-object v0, p0, Lcom/jiofix/btaudio/OmniRemoteController;->closeRunnable:Ljava/lang/Runnable;

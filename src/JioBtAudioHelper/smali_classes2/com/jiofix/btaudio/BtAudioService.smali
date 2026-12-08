@@ -13,6 +13,8 @@
 
 .field a2dpProxy:Landroid/bluetooth/BluetoothProfile;
 
+.field private a2dpRequested:Z
+
 .field private activeBannerMac:Ljava/lang/String;
 
 .field private final batteryLevels:Ljava/util/HashMap;
@@ -541,8 +543,54 @@
     return-void
 .end method
 
+.method private ensureA2dpProxy()V
+    .registers 4
+
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->btAdapter:Landroid/bluetooth/BluetoothAdapter;
+    if-eqz v0, :cond_reset
+    invoke-virtual {v0}, Landroid/bluetooth/BluetoothAdapter;->isEnabled()Z
+    move-result v1
+    if-nez v1, :cond_check
+
+    :cond_reset
+    const/4 v1, 0x0
+    iput-boolean v1, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpRequested:Z
+    return-void
+
+    :cond_check
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
+    if-nez v1, :cond_done
+    iget-boolean v1, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpRequested:Z
+    if-nez v1, :cond_done
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->profileListener:Landroid/bluetooth/BluetoothProfile$ServiceListener;
+    if-nez v1, :cond_bind
+    new-instance v1, Lcom/jiofix/btaudio/BtAudioService$2;
+    invoke-direct {v1, p0}, Lcom/jiofix/btaudio/BtAudioService$2;-><init>(Lcom/jiofix/btaudio/BtAudioService;)V
+    iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->profileListener:Landroid/bluetooth/BluetoothProfile$ServiceListener;
+
+    :cond_bind
+    const/4 v2, 0x2
+    invoke-virtual {v0, p0, v1, v2}, Landroid/bluetooth/BluetoothAdapter;->getProfileProxy(Landroid/content/Context;Landroid/bluetooth/BluetoothProfile$ServiceListener;I)Z
+    move-result v1
+    iput-boolean v1, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpRequested:Z
+
+    :cond_done
+    return-void
+.end method
+
 .method public onA2dpProxyConnected(Landroid/bluetooth/BluetoothProfile;)V
     .registers 6
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpRequested:Z
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
+    if-eqz v0, :cond_set_proxy
+    if-eq v0, p1, :cond_set_proxy
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->btAdapter:Landroid/bluetooth/BluetoothAdapter;
+    if-eqz v1, :cond_set_proxy
+    const/4 v2, 0x2
+    invoke-virtual {v1, v2, v0}, Landroid/bluetooth/BluetoothAdapter;->closeProfileProxy(ILandroid/bluetooth/BluetoothProfile;)V
+
+    :cond_set_proxy
     iput-object p1, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
     invoke-interface {p1}, Landroid/bluetooth/BluetoothProfile;->getConnectedDevices()Ljava/util/List;
     move-result-object v0
@@ -592,6 +640,27 @@
     invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
 
     :cond_omni_proxy_done
+    return-void
+.end method
+
+.method public onA2dpProxyDisconnected()V
+    .registers 5
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpRequested:Z
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
+    const/4 v1, 0x0
+    if-eqz v0, :cond_clr_macs
+    iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->btAdapter:Landroid/bluetooth/BluetoothAdapter;
+    if-eqz v2, :cond_clr_proxy
+    const/4 v3, 0x2
+    invoke-virtual {v2, v3, v0}, Landroid/bluetooth/BluetoothAdapter;->closeProfileProxy(ILandroid/bluetooth/BluetoothProfile;)V
+
+    :cond_clr_proxy
+    iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
+
+    :cond_clr_macs
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
+    invoke-virtual {v0}, Ljava/util/HashSet;->clear()V
     return-void
 .end method
 
@@ -663,15 +732,8 @@
     invoke-static {}, Landroid/bluetooth/BluetoothAdapter;->getDefaultAdapter()Landroid/bluetooth/BluetoothAdapter;
     move-result-object v0
     iput-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->btAdapter:Landroid/bluetooth/BluetoothAdapter;
-    if-eqz v0, :cond_5e
+    invoke-direct {p0}, Lcom/jiofix/btaudio/BtAudioService;->ensureA2dpProxy()V
 
-    new-instance v1, Lcom/jiofix/btaudio/BtAudioService$2;
-    invoke-direct {v1, p0}, Lcom/jiofix/btaudio/BtAudioService$2;-><init>(Lcom/jiofix/btaudio/BtAudioService;)V
-    iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->profileListener:Landroid/bluetooth/BluetoothProfile$ServiceListener;
-    const/4 v2, 0x2
-    invoke-virtual {v0, p0, v1, v2}, Landroid/bluetooth/BluetoothAdapter;->getProfileProxy(Landroid/content/Context;Landroid/bluetooth/BluetoothProfile$ServiceListener;I)Z
-
-    :cond_5e
     const-string v0, "BtAudioService"
     const-string v1, "BtAudioService created"
     invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
@@ -696,12 +758,16 @@
     iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->receiverRegistered:Z
 
     :cond_11
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpRequested:Z
     iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->btAdapter:Landroid/bluetooth/BluetoothAdapter;
     if-eqz v0, :cond_1e
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
     if-eqz v1, :cond_1e
     const/4 v2, 0x2
     invoke-virtual {v0, v2, v1}, Landroid/bluetooth/BluetoothAdapter;->closeProfileProxy(ILandroid/bluetooth/BluetoothProfile;)V
+    const/4 v0, 0x0
+    iput-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
 
     :cond_1e
     iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->handler:Landroid/os/Handler;
@@ -730,6 +796,7 @@
 
 .method public onStartCommand(Landroid/content/Intent;II)I
     .registers 5
+    invoke-direct {p0}, Lcom/jiofix/btaudio/BtAudioService;->ensureA2dpProxy()V
     if-eqz p1, :cond_1c
 
     invoke-virtual {p1}, Landroid/content/Intent;->getAction()Ljava/lang/String;

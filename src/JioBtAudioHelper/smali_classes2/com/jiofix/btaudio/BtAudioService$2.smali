@@ -22,12 +22,11 @@
 .end method
 
 .method public onServiceDisconnected(I)V
-    .registers 4
+    .registers 3
     const/4 v0, 0x2
     if-ne p1, v0, :cond_a
     iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService$2;->this$0:Lcom/jiofix/btaudio/BtAudioService;
-    const/4 v1, 0x0
-    iput-object v1, v0, Lcom/jiofix/btaudio/BtAudioService;->a2dpProxy:Landroid/bluetooth/BluetoothProfile;
+    invoke-virtual {v0}, Lcom/jiofix/btaudio/BtAudioService;->onA2dpProxyDisconnected()V
     :cond_a
     return-void
 .end method

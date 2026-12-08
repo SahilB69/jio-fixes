@@ -22,8 +22,6 @@
 
 .field private final doneRunnable:Ljava/lang/Runnable;
 
-.field private final enableRunnable:Ljava/lang/Runnable;
-
 .field private gattReady:Z
 
 .field private final handler:Landroid/os/Handler;
@@ -67,9 +65,6 @@
     new-instance v0, Lcom/jiofix/btaudio/JioRemoteController$SaveRunnable;
     invoke-direct {v0, p0}, Lcom/jiofix/btaudio/JioRemoteController$SaveRunnable;-><init>(Lcom/jiofix/btaudio/JioRemoteController;)V
     iput-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->saveRunnable:Ljava/lang/Runnable;
-    new-instance v0, Lcom/jiofix/btaudio/JioRemoteController$EnableRunnable;
-    invoke-direct {v0, p0}, Lcom/jiofix/btaudio/JioRemoteController$EnableRunnable;-><init>(Lcom/jiofix/btaudio/JioRemoteController;)V
-    iput-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->enableRunnable:Ljava/lang/Runnable;
     new-instance v0, Lcom/jiofix/btaudio/JioRemoteController$DoneRunnable;
     invoke-direct {v0, p0}, Lcom/jiofix/btaudio/JioRemoteController$DoneRunnable;-><init>(Lcom/jiofix/btaudio/JioRemoteController;)V
     iput-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->doneRunnable:Ljava/lang/Runnable;
@@ -240,11 +235,6 @@
     invoke-virtual {v0}, Lcom/kehwin/irsetupsdk/manager/KwManager;->getDeviceMode()V
 
     :cond_14
-    return-void
-.end method
-
-.method public handleSaveIrSuccess()V
-    .registers 1
     return-void
 .end method
 
@@ -448,18 +438,13 @@
 
 .method public onCleanIrNormalMapSuccess()V
     .registers 3
+    iget-boolean v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->rawDebug:Z
+    if-eqz v0, :cond_ret
     const-string v0, "JioRemoteController"
-    iget-boolean v1, p0, Lcom/jiofix/btaudio/JioRemoteController;->rawDebug:Z
-    if-eqz v1, :cond_c
     const-string v1, "onCleanIrNormalMapSuccess (rawDebug)"
     invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-    return-void
-    :cond_c
-    const-string v1, "onCleanIrNormalMapSuccess -> enableKeyCode"
-    invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-    iget-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->handler:Landroid/os/Handler;
-    iget-object v1, p0, Lcom/jiofix/btaudio/JioRemoteController;->enableRunnable:Ljava/lang/Runnable;
-    invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+
+    :cond_ret
     return-void
 .end method
 

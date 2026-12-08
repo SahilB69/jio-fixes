@@ -13,6 +13,10 @@
 
 .field private final removeRunnable:Ljava/lang/Runnable;
 
+.field private shownWithBattery:Z
+
+.field private subtitleView:Landroid/widget/TextView;
+
 .field private final wm:Landroid/view/WindowManager;
 
 .method public constructor <init>(Landroid/content/Context;Landroid/os/Handler;)V
@@ -162,6 +166,77 @@
     return v0
 .end method
 
+.method private static formatSubtitle(ZI)Ljava/lang/String;
+    .registers 4
+
+    if-eqz p0, :cond_disc
+    if-ltz p1, :cond_conn_nobat
+    const/16 v0, 0x64
+    if-gt p1, v0, :cond_conn_nobat
+    new-instance v0, Ljava/lang/StringBuilder;
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v1, "Headphones connected  \u2022  Battery "
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    const-string v1, "%"
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+
+    :cond_conn_nobat
+    const-string v0, "Headphones connected"
+    return-object v0
+
+    :cond_disc
+    const-string v0, "Headphones disconnected"
+    return-object v0
+.end method
+
+.method public isShowing()Z
+    .registers 2
+
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->currentView:Landroid/view/View;
+    if-eqz v0, :cond_false
+    const/4 v0, 0x1
+    return v0
+
+    :cond_false
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method public updateConnectedBattery(I)Z
+    .registers 7
+
+    const/4 v0, 0x0
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->currentView:Landroid/view/View;
+    if-eqz v1, :cond_ret
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->subtitleView:Landroid/widget/TextView;
+    if-eqz v1, :cond_ret
+    if-ltz p1, :cond_ret
+    const/16 v2, 0x64
+    if-gt p1, v2, :cond_ret
+
+    const/4 v0, 0x1
+    invoke-static {v0, p1}, Lcom/jiofix/btaudio/BtBannerOverlay;->formatSubtitle(ZI)Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {v1, v2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    iget-boolean v1, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->shownWithBattery:Z
+    if-nez v1, :cond_ret
+    iput-boolean v0, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->shownWithBattery:Z
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->handler:Landroid/os/Handler;
+    if-eqz v1, :cond_ret
+    iget-object v2, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->hideRunnable:Ljava/lang/Runnable;
+    invoke-virtual {v1, v2}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+    const-wide/16 v3, 0xdac
+    invoke-virtual {v1, v2, v3, v4}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+
+    :cond_ret
+    return v0
+.end method
+
 .method public dismissImmediate()V
     .registers 3
     iget-object v0, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->handler:Landroid/os/Handler;
@@ -169,6 +244,11 @@
     invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
     iget-object v1, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->removeRunnable:Ljava/lang/Runnable;
     invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+
+    const/4 v1, 0x0
+    iput-object v1, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->subtitleView:Landroid/widget/TextView;
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->shownWithBattery:Z
 
     iget-object v0, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->currentView:Landroid/view/View;
     if-eqz v0, :cond_1a
@@ -238,29 +318,17 @@
     const-string p1, "Bluetooth Headphones"
 
     :cond_e
-    if-eqz p2, :cond_2b
-    if-ltz p3, :cond_27
-    const/16 v0, 0x64
-    if-gt p3, v0, :cond_27
-    new-instance v0, Ljava/lang/StringBuilder;
-    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-    const-string v1, "Headphones connected  \u2022  Battery "
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    invoke-virtual {v0, p3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-    const-string v1, "%"
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-static {p2, p3}, Lcom/jiofix/btaudio/BtBannerOverlay;->formatSubtitle(ZI)Ljava/lang/String;
     move-result-object v0
-    goto :goto_2d
+    const/4 v1, 0x0
+    if-eqz p2, :cond_set_bat_flag
+    if-ltz p3, :cond_set_bat_flag
+    const/16 v2, 0x64
+    if-gt p3, v2, :cond_set_bat_flag
+    const/4 v1, 0x1
 
-    :cond_27
-    const-string v0, "Headphones connected"
-    goto :goto_2d
-
-    :cond_2b
-    const-string v0, "Headphones disconnected"
-
-    :goto_2d
+    :cond_set_bat_flag
+    iput-boolean v1, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->shownWithBattery:Z
     # v0 = subtitle string
     new-instance v1, Landroid/widget/LinearLayout;
     iget-object v2, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->context:Landroid/content/Context;
@@ -367,6 +435,7 @@
     invoke-direct {p0, v7}, Lcom/jiofix/btaudio/BtBannerOverlay;->dp(I)I
     move-result v7
     invoke-virtual {v5, v2, v7, v2, v2}, Landroid/widget/TextView;->setPadding(IIII)V
+    iput-object v5, p0, Lcom/jiofix/btaudio/BtBannerOverlay;->subtitleView:Landroid/widget/TextView;
     invoke-virtual {v4, v5}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
     invoke-virtual {v1, v4, v6}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V

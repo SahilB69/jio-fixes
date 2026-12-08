@@ -116,6 +116,73 @@
     return v0
 .end method
 
+.method private static isJioRemoteName(Ljava/lang/String;)Z
+    .registers 3
+    const/4 v0, 0x0
+    if-nez p0, :cond_nonnull
+    return v0
+
+    :cond_nonnull
+    const-string v1, "KMSWand"
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-nez v1, :cond_match
+
+    const-string v1, "Smart_RCU"
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v1
+    if-nez v1, :cond_match
+
+    sget-object v1, Ljava/util/Locale;->US:Ljava/util/Locale;
+    invoke-virtual {p0, v1}, Ljava/lang/String;->toUpperCase(Ljava/util/Locale;)Ljava/lang/String;
+    move-result-object v1
+    const-string p0, "JIO"
+    invoke-virtual {v1, p0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    move-result v1
+    if-nez v1, :cond_match
+    return v0
+
+    :cond_match
+    const/4 v0, 0x1
+    return v0
+.end method
+
+.method private hasBondedJioRemote()Z
+    .registers 5
+    const/4 v0, 0x0
+    :try_start_bonded
+    invoke-static {}, Landroid/bluetooth/BluetoothAdapter;->getDefaultAdapter()Landroid/bluetooth/BluetoothAdapter;
+    move-result-object v1
+    if-eqz v1, :cond_done
+    invoke-virtual {v1}, Landroid/bluetooth/BluetoothAdapter;->getBondedDevices()Ljava/util/Set;
+    move-result-object v1
+    if-eqz v1, :cond_done
+    invoke-interface {v1}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
+    move-result-object v1
+
+    :goto_next
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+    move-result v2
+    if-eqz v2, :cond_done
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Landroid/bluetooth/BluetoothDevice;
+    if-eqz v2, :goto_next
+    invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getName()Ljava/lang/String;
+    move-result-object v2
+    invoke-static {v2}, Lcom/jiofix/btaudio/BtAudioService;->isJioRemoteName(Ljava/lang/String;)Z
+    move-result v2
+    if-eqz v2, :goto_next
+    const/4 v0, 0x1
+    return v0
+    :try_end_bonded
+    .catch Ljava/lang/Throwable; {:try_start_bonded .. :try_end_bonded} :catch_bonded
+
+    :catch_bonded
+    :cond_done
+    return v0
+.end method
+
 .method public static start(Landroid/content/Context;)V
     .registers 4
     if-nez p0, :cond_3
@@ -311,28 +378,14 @@
     :cond_check_hid_dev
     invoke-virtual {v0}, Landroid/bluetooth/BluetoothDevice;->getName()Ljava/lang/String;
     move-result-object v1
-    if-eqz v1, :cond_check_omni_dev
-    const-string v3, "KMSWand"
-    invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v3
-    if-nez v3, :cond_jio_hint
-
-    const-string v3, "Smart_RCU"
-    invoke-virtual {v3, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-    move-result v3
-    if-nez v3, :cond_jio_hint
-
-    sget-object v3, Ljava/util/Locale;->US:Ljava/util/Locale;
-    invoke-virtual {v1, v3}, Ljava/lang/String;->toUpperCase(Ljava/util/Locale;)Ljava/lang/String;
-    move-result-object v1
-    const-string v3, "JIO"
-    invoke-virtual {v1, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    invoke-static {v1}, Lcom/jiofix/btaudio/BtAudioService;->isJioRemoteName(Ljava/lang/String;)Z
     move-result v1
     if-eqz v1, :cond_check_omni_dev
 
     :cond_jio_hint
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
     if-eqz v1, :cond_6a
+    invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->init()V
     invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->onRemoteHint()V
     return-void
 
@@ -528,7 +581,18 @@
     new-instance v1, Lcom/jiofix/btaudio/JioRemoteController;
     invoke-direct {v1, p0, v0}, Lcom/jiofix/btaudio/JioRemoteController;-><init>(Landroid/content/Context;Landroid/os/Handler;)V
     iput-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
+    invoke-direct {p0}, Lcom/jiofix/btaudio/BtAudioService;->hasBondedJioRemote()Z
+    move-result v2
+    if-eqz v2, :cond_skip_kehwin
     invoke-virtual {v1}, Lcom/jiofix/btaudio/JioRemoteController;->init()V
+    goto :goto_after_kehwin
+
+    :cond_skip_kehwin
+    const-string v1, "BtAudioService"
+    const-string v2, "No bonded Jio remote; skipping Kehwin init"
+    invoke-static {v1, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    :goto_after_kehwin
 
     new-instance v1, Lcom/jiofix/btaudio/OmniRemoteController;
     invoke-direct {v1, p0, v0}, Lcom/jiofix/btaudio/OmniRemoteController;-><init>(Landroid/content/Context;Landroid/os/Handler;)V

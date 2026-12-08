@@ -314,6 +314,11 @@
 
 .method public init()V
     .registers 4
+    iget-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->kwManager:Lcom/kehwin/irsetupsdk/manager/KwManager;
+    if-eqz v0, :cond_init_go
+    return-void
+
+    :cond_init_go
     :try_start_0
     iget-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->context:Landroid/content/Context;
     invoke-static {v0}, Lcom/kehwin/irsetupsdk/utils/SystemPreference;->init(Landroid/content/Context;)V
@@ -709,6 +714,11 @@
 
 .method public onRemoteHint()V
     .registers 4
+    iget-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->kwManager:Lcom/kehwin/irsetupsdk/manager/KwManager;
+    if-nez v0, :cond_has_kw
+    return-void
+
+    :cond_has_kw
     iget-boolean v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->hasDesiredMode:Z
     if-eqz v0, :cond_25
     iget-boolean v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->inFlight:Z

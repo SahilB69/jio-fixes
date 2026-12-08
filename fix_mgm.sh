@@ -60,7 +60,10 @@ for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
     for APP in PrebuiltGmsCorePano AndroidMediaShell Katniss Tubesky; do
       APP_DIR="$MGM_DIR/system/product/priv-app/$APP"
       APK="$APP_DIR/$APP.apk"
-      STAMP="$APP_DIR/lib/arm/.extracted"
+      STAMP="$APP_DIR/.extracted"
+      if [ -f "$APP_DIR/lib/arm/.extracted" ] && [ ! -f "$STAMP" ]; then
+        mv "$APP_DIR/lib/arm/.extracted" "$STAMP" 2>/dev/null || true
+      fi
       if [ -f "$APK" ] && { [ -z "$(ls -A "$APP_DIR/lib/arm" 2>/dev/null)" ] || [ ! -f "$STAMP" ] || [ "$APK" -nt "$STAMP" ]; }; then
         mkdir -p "$APP_DIR/lib/arm"
         if $UNZIP_CMD -oq -j "$APK" "lib/armeabi-v7a/*.so" -d "$APP_DIR/lib/arm/" 2>/dev/null; then

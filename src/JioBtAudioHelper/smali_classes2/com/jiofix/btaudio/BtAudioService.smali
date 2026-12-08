@@ -464,15 +464,8 @@
     invoke-virtual {v1, v3}, Ljava/util/HashSet;->add(Ljava/lang/Object;)Z
 
     :cond_a7
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
     const/4 v3, 0x1
-    invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
-
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
-    if-eqz v1, :cond_omni_a2dp_on
-    invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
-
-    :cond_omni_a2dp_on
+    invoke-direct {p0, v3}, Lcom/jiofix/btaudio/BtAudioService;->setRemoteBtAudioActive(Z)V
 
     iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->pendingBannerRunnable:Ljava/lang/Runnable;
     if-eqz v1, :cond_b6
@@ -541,15 +534,25 @@
     move-result v1
     if-nez v1, :cond_f2
 
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
-    invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
-
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
-    if-eqz v1, :cond_f2
-    invoke-virtual {v1, v3}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
+    invoke-direct {p0, v3}, Lcom/jiofix/btaudio/BtAudioService;->setRemoteBtAudioActive(Z)V
 
     :cond_f2
     :goto_f2
+    return-void
+.end method
+
+.method private setRemoteBtAudioActive(Z)V
+    .registers 3
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
+    if-eqz v0, :cond_omni
+    invoke-virtual {v0, p1}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
+
+    :cond_omni
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
+    if-eqz v0, :cond_done
+    invoke-virtual {v0, p1}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
+
+    :cond_done
     return-void
 .end method
 
@@ -643,13 +646,7 @@
     const-string v3, "BtAudioService"
     invoke-static {v3, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
-    invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
-    iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
-    if-eqz v2, :cond_omni_proxy_done
-    invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
-
-    :cond_omni_proxy_done
+    invoke-direct {p0, v1}, Lcom/jiofix/btaudio/BtAudioService;->setRemoteBtAudioActive(Z)V
     return-void
 .end method
 
@@ -671,16 +668,8 @@
     :cond_clr_macs
     iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
     invoke-virtual {v0}, Ljava/util/HashSet;->clear()V
-    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
-    if-eqz v0, :cond_disc_omni
-    invoke-virtual {v0, v1}, Lcom/jiofix/btaudio/JioRemoteController;->setBtAudioActive(Z)V
-
-    :cond_disc_omni
-    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
-    if-eqz v0, :cond_disc_done
-    invoke-virtual {v0, v1}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
-
-    :cond_disc_done
+    const/4 v0, 0x0
+    invoke-direct {p0, v0}, Lcom/jiofix/btaudio/BtAudioService;->setRemoteBtAudioActive(Z)V
     return-void
 .end method
 

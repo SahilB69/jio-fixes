@@ -3,6 +3,7 @@
 __pycache__/
 *.pyc
 dist/
+src/JioBtAudioHelper/.build/
 .DS_Store
 Thumbs.db
 desktop.ini

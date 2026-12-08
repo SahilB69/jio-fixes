@@ -170,7 +170,7 @@ EOF
 fi
 
 # 9. Ensure JioBtAudioHelper service is running (Jio + Airtel Omni BT/IR volume auto-switch)
-if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
+if pkg_in "$ALL_PKGS" "com.jiofix.btaudio" && ! pidof com.jiofix.btaudio >/dev/null 2>&1; then
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi
 

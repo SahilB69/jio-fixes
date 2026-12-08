@@ -71,48 +71,6 @@
     return-void
 .end method
 
-.method public debugCmd(Ljava/lang/String;)V
-    .registers 5
-    iget-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->kwManager:Lcom/kehwin/irsetupsdk/manager/KwManager;
-    if-nez v0, :cond_5
-    return-void
-
-    :cond_5
-    new-instance v1, Ljava/lang/StringBuilder;
-    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
-    const-string v2, "debugCmd="
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    invoke-virtual {v1, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-    move-result-object v1
-    const-string v2, "JioRemoteController"
-    invoke-static {v2, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-
-    const/4 v2, 0x1
-    iput-boolean v2, p0, Lcom/jiofix/btaudio/JioRemoteController;->rawDebug:Z
-
-    const-string v1, "state"
-    invoke-virtual {v1, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :cond_28
-    invoke-virtual {v0}, Lcom/kehwin/irsetupsdk/manager/KwManager;->getDeviceMode()V
-    invoke-virtual {v0}, Lcom/kehwin/irsetupsdk/manager/KwManager;->getDeviceIRState()V
-    return-void
-
-    :cond_28
-    const-string v1, "raw:"
-    invoke-virtual {p1, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-    move-result v1
-    if-eqz v1, :cond_5b
-    const/4 v1, 0x4
-    invoke-virtual {p1, v1}, Ljava/lang/String;->substring(I)Ljava/lang/String;
-    move-result-object v1
-    invoke-static {v1}, Lcom/jiofix/btaudio/JioRemoteController;->sendRawHex(Ljava/lang/String;)Z
-
-    :cond_5b
-    return-void
-.end method
-
 .method public static sendModeByte(I)Z
     .registers 4
     const/4 v0, 0x1

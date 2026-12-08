@@ -19,7 +19,7 @@
     const-string v1, "android.bluetooth.adapter.action.STATE_CHANGED"
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
-    if-eqz v1, :cond_22
+    if-eqz v1, :cond_check_boot
 
     const-string v1, "android.bluetooth.adapter.extra.STATE"
     const/4 v2, -0x1
@@ -28,6 +28,17 @@
     const/16 v2, 0xc
     if-eq v1, v2, :cond_22
     return-void
+
+    :cond_check_boot
+    const-string v1, "android.intent.action.BOOT_COMPLETED"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-nez v1, :cond_22
+
+    const-string v1, "android.intent.action.MY_PACKAGE_REPLACED"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :cond_25
 
     :cond_22
     invoke-static {p1}, Lcom/jiofix/btaudio/BtAudioService;->start(Landroid/content/Context;)V

@@ -30,7 +30,6 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
-                <action android:name="com.jiofix.btaudio.ACTION_START" />
             </intent-filter>
         </receiver>
 
@@ -46,6 +45,6 @@
         <service
             android:name="com.jiofix.btaudio.BtAudioService"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
     </application>
 </manifest>

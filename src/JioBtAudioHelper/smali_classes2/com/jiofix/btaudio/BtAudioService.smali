@@ -3,8 +3,6 @@
 
 .field private static final ACTION_BATTERY_LEVEL_CHANGED:Ljava/lang/String; = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
 
-.field public static final ACTION_TEST_BANNER:Ljava/lang/String; = "com.jiofix.btaudio.ACTION_TEST_BANNER"
-
 .field private static final CHANNEL_ID:Ljava/lang/String; = "bt_audio_helper"
 
 .field private static final EXTRA_BATTERY_LEVEL:Ljava/lang/String; = "android.bluetooth.device.extra.BATTERY_LEVEL"
@@ -264,67 +262,8 @@
     const-string v1, "com.jiofix.btaudio.ACTION_WARM_A2DP"
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
-    if-eqz v1, :cond_warm_next
-    invoke-direct {p0}, Lcom/jiofix/btaudio/BtAudioService;->warmA2dp()V
-    return-void
-
-    :cond_warm_next
-    const-string v1, "com.jiofix.btaudio.ACTION_IR_CMD"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :cond_a2
-    const-string v1, "cmd"
-    invoke-virtual {p1, v1}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->remoteController:Lcom/jiofix/btaudio/JioRemoteController;
-    if-eqz v2, :cond_a1
-    if-eqz v1, :cond_a1
-    invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/JioRemoteController;->debugCmd(Ljava/lang/String;)V
-
-    :cond_a1
-    return-void
-
-    :cond_a2
-    const-string v1, "com.jiofix.btaudio.ACTION_OMNI_CMD"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :cond_omni_next
-    const-string v1, "cmd"
-    invoke-virtual {p1, v1}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    iget-object v2, p0, Lcom/jiofix/btaudio/BtAudioService;->omniController:Lcom/jiofix/btaudio/OmniRemoteController;
-    if-eqz v2, :cond_omni_done
-    if-eqz v1, :cond_omni_done
-    invoke-virtual {v2, v1}, Lcom/jiofix/btaudio/OmniRemoteController;->debugCmd(Ljava/lang/String;)V
-
-    :cond_omni_done
-    return-void
-
-    :cond_omni_next
-    const-string v1, "com.jiofix.btaudio.ACTION_TEST_BANNER"
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
     if-eqz v1, :cond_2f
-
-    const-string v1, "name"
-    invoke-virtual {p1, v1}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v1
-    if-nez v1, :cond_1e
-    const-string v1, "realme Buds Wireless 3"
-
-    :cond_1e
-    const-string v2, "connected"
-    const/4 v3, 0x1
-    invoke-virtual {p1, v2, v3}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
-    move-result v2
-    const-string v3, "battery"
-    const/16 v4, 0x3e
-    invoke-virtual {p1, v3, v4}, Landroid/content/Intent;->getIntExtra(Ljava/lang/String;I)I
-    move-result v3
-    const/4 v4, 0x0
-    iput-object v4, p0, Lcom/jiofix/btaudio/BtAudioService;->activeBannerMac:Ljava/lang/String;
-    iget-object v4, p0, Lcom/jiofix/btaudio/BtAudioService;->overlay:Lcom/jiofix/btaudio/BtBannerOverlay;
-    invoke-virtual {v4, v1, v2, v3}, Lcom/jiofix/btaudio/BtBannerOverlay;->show(Ljava/lang/String;ZI)V
+    invoke-direct {p0}, Lcom/jiofix/btaudio/BtAudioService;->warmA2dp()V
     return-void
 
     :cond_2f
@@ -728,12 +667,6 @@
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     const-string v2, "android.bluetooth.input.profile.action.CONNECTION_STATE_CHANGED"
     invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
-    const-string v2, "com.jiofix.btaudio.ACTION_TEST_BANNER"
-    invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
-    const-string v2, "com.jiofix.btaudio.ACTION_IR_CMD"
-    invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
-    const-string v2, "com.jiofix.btaudio.ACTION_OMNI_CMD"
-    invoke-virtual {v1, v2}, Landroid/content/IntentFilter;->addAction(Ljava/lang/String;)V
     invoke-virtual {p0, v0, v1}, Lcom/jiofix/btaudio/BtAudioService;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
     const/4 v0, 0x1
     iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->receiverRegistered:Z
@@ -810,24 +743,11 @@
 
     invoke-virtual {p1}, Landroid/content/Intent;->getAction()Ljava/lang/String;
     move-result-object p2
-    const-string p3, "com.jiofix.btaudio.ACTION_TEST_BANNER"
-    invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result p3
-    if-nez p3, :cond_18
-    const-string p3, "com.jiofix.btaudio.ACTION_IR_CMD"
-    invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result p3
-    if-nez p3, :cond_18
-    const-string p3, "com.jiofix.btaudio.ACTION_OMNI_CMD"
-    invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result p3
-    if-nez p3, :cond_18
     const-string p3, "com.jiofix.btaudio.ACTION_WARM_A2DP"
     invoke-virtual {p3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result p2
     if-eqz p2, :cond_1c
 
-    :cond_18
     invoke-virtual {p0, p1}, Lcom/jiofix/btaudio/BtAudioService;->handleBroadcast(Landroid/content/Intent;)V
 
     :cond_1c

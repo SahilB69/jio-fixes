@@ -323,63 +323,6 @@
 
 
 # virtual methods
-.method public debugCmd(Ljava/lang/String;)V
-    .locals 3
-    const-string v0, "OmniRemoteCtrl"
-    new-instance v1, Ljava/lang/StringBuilder;
-    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
-    const-string v2, "debugCmd="
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    invoke-virtual {v1, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-    move-result-object v1
-    invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-
-    const-string v0, "bt"
-    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v0
-    if-eqz v0, :cond_ir
-    const/4 v0, -0x1
-    iput v0, p0, Lcom/jiofix/btaudio/OmniRemoteController;->appliedMode:I
-    const/4 v0, 0x1
-    invoke-virtual {p0, v0}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
-    return-void
-
-    :cond_ir
-    const-string v0, "ir"
-    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v0
-    if-eqz v0, :cond_query
-    const/4 v0, -0x1
-    iput v0, p0, Lcom/jiofix/btaudio/OmniRemoteController;->appliedMode:I
-    const/4 v0, 0x0
-    invoke-virtual {p0, v0}, Lcom/jiofix/btaudio/OmniRemoteController;->setBtAudioActive(Z)V
-    return-void
-
-    :cond_query
-    const-string v0, "query"
-    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v0
-    if-eqz v0, :cond_ret
-    invoke-direct {p0}, Lcom/jiofix/btaudio/OmniRemoteController;->ensureGatt()Z
-    move-result v0
-    if-eqz v0, :cond_ret
-    const/4 v0, 0x3
-    new-array v0, v0, [B
-    fill-array-data v0, :array_query
-    invoke-direct {p0, v0}, Lcom/jiofix/btaudio/OmniRemoteController;->writeBytes([B)Z
-
-    :cond_ret
-    return-void
-
-    :array_query
-    .array-data 1
-        -0x30t
-        0x4at
-        0x0t
-    .end array-data
-.end method
-
 .method public destroy()V
     .locals 0
     invoke-direct {p0}, Lcom/jiofix/btaudio/OmniRemoteController;->closeGatt()V

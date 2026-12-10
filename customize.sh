@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # customize.sh — Runs during Magisk module installation
-# 1. Installs matching pre-patched system binaries for 23.1.11 / 24.1.39 / 25.1.9 if present,
+# 1. Installs matching pre-patched system binaries for 23.1.11 if present,
 #    or falls back cleanly to universal fixes on other firmwares without aborting.
 # 2. Auto-fixes an installed MGM (MindTheGapps) Magisk module if present:
 #    - Moves GoogleServicesFramework to /product/priv-app/ + merges privapp-permissions
@@ -14,8 +14,6 @@ ui_print "- Detected firmware: $BUILD_ID"
 FW=""
 case "$BUILD_ID" in
   *23.1.11*) FW="23.1.11" ;;
-  *24.1.39*) FW="24.1.39" ;;
-  *25.1.9*)  FW="25.1.9" ;;
 esac
 
 if [ -n "$FW" ] && [ -d "$MODPATH/fw_patches/$FW" ]; then

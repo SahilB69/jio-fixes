@@ -1,6 +1,6 @@
 # Jio STB Fixes (`jio-fixes`)
 
-Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.1.11`)** and **JMSB200A (`24.1.39` / `25.1.9`)**, with universal fallback support for other firmware builds.
+Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.1.11`)**, with universal fallback support for other firmware builds.
 
 ## Download & Install
 
@@ -20,7 +20,7 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
   - Disables `com.jio.remote.btserver` (preventing virtual `MobileRemote` QWERTY input creation/removal on headphone ACL events that forces launcher/video reloads), alongside `com.rjil.jiostbsetting`, `com.jio.stb.jioservice`, and `com.jio.stb.rcuupdate` (freeing background memory and letting `android.settings.WIFI_SETTINGS` / `android.settings.SETTINGS` open Android TV Settings directly).
 - **Google Cast & Screen Casting Fix (`customize.sh`):**
   - Systemlessly patches `/vendor/lib/libwvhidl.so` (`mediashell_app` -> `u:r:priv_app:`) during module installation so `com.google.android.apps.mediashell` passes Widevine's `signRSA` caller check for Cast JWT authentication and screen casting without needing a `mediashell_app` SELinux domain.
-- **Pre-patched Firmware Binaries (`fw_patches/` for `23.1.11`, `24.1.39`, `25.1.9`):**
+- **Pre-patched Firmware Binaries (`fw_patches/23.1.11/`):**
   - `PackageInstaller.apk`, `DroidTvSettings.apk`, and `services.jar` (sideloading / settings / framework fixes automatically selected for matching firmware in `customize.sh`, including `BluetoothPairingDialog` focus preservation when accessibility services are enabled, `SliceFragment` reload fix after `Pair accessory` / `AddAccessoryActivity`, deterministic `GlobalKeyManager` remote key routing, Double-Tap Home behavior, HDMI-CEC hotplug wakeup when the TV powers on, `InputManagerService` / `AccessibilityManagerService` volume press-and-hold repeat preservation across accessibility `VolumeDialog` toggles, `DisplayContent` wakeup reload prevention for `0x057a` Airtel / `0x2717` Xiaomi BLE remotes, and `MediaFocusControl` Bluetooth A2DP pre-warm).
 - **Core Android TV & Provisioning Fixes (`service.sh`, `post-fs-data.sh`, `system.prop`):**
   - Sets provisioning flags (`user_setup_complete`, `device_provisioned`, `tv_user_setup_complete`) and enables Developer Options.
@@ -38,7 +38,7 @@ Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.
 
 - `customize.sh`, `fix_mgm.sh`, `service.sh`, `post-fs-data.sh`, `system.prop`, `module.prop`, `META-INF/` — Magisk module scripts & metadata
 - `system/` — Overlays, keylayouts, boot animation, `.replace` markers, and prebuilt `JioBtAudioHelper.apk`
-- `fw_patches/` — Firmware-specific pre-patched `services.jar`, `PackageInstaller.apk`, and `DroidTvSettings.apk` (`23.1.11`, `24.1.39`, `25.1.9`)
+- `fw_patches/` — Firmware-specific pre-patched `services.jar`, `PackageInstaller.apk`, and `DroidTvSettings.apk` (`23.1.11`)
 - `src/DoubleTapHomeOverlay/` — `DoubleTapHomeOverlay.apk` manifest & XML resources (`global_keys.xml`, `integers.xml`)
 - `src/JioBtAudioHelper/` — Smali source files (`smali_classes2/com/jiofix/btaudio/`), `AndroidManifest.xml`, and `build_bt_helper.py`
 - `src/pack_module.py` — Zip packager & LF line-ending verifier

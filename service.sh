@@ -92,25 +92,22 @@ if pkg_in "$ALL_PKGS" "dev.dedsec.micbridge"; then
 fi
 
 # 6. Package state enforcement (only toggle if needed)
-# Disable Jio bloat + com.jio.remote.btserver (prevents virtual MobileRemote QWERTY
-# input creation/removal on BT audio connect/disconnect that forces launcher/video reloads)
-# + JioSettings / JioService / JioRcuUpdate (Android TV Settings replaces JioSettings)
+# Disable remaining system/product/MGM/updated apps kept out of .replace:
+# - com.jio.remote.btserver (/data/app update; prevents virtual MobileRemote QWERTY input reloads)
+# - MGM GApps packages & stock apps kept disabled rather than replaced
 for pkg in \
-  com.android.app.jio.voiceassist \
-  com.jiostb.inactivitytimer \
-  com.google.android.tungsten.setupwraith \
-  com.droidlogic.mictoggle \
   com.jio.remote.btserver \
-  com.jio.screensaver \
-  com.android.talkback \
+  com.google.android.tungsten.setupwraith \
   com.google.android.feedback \
   com.google.android.syncadapters.calendar \
-  com.android.providers.calendar \
-  com.android.music \
-  com.jio.stb.tifextn \
-  com.rjil.jiostbsetting \
-  com.jio.stb.jioservice \
-  com.jio.stb.rcuupdate
+  com.android.talkback \
+  com.droidlogic.mictoggle \
+  com.omni.simplesetup \
+  com.media.jio.sso.stb \
+  com.jio.stb.catv \
+  com.android.camera2 \
+  com.android.deskclock \
+  com.android.gallery3d
 do
   if pkg_in "$ALL_PKGS" "$pkg" && ! pkg_in "$DISABLED_PKGS" "$pkg"; then
     pm disable-user --user 0 "$pkg" 2>/dev/null || true

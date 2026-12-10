@@ -169,10 +169,30 @@ EOF
   fi
 fi
 
-# 9. Ensure JioBtAudioHelper service is running (Jio + Airtel Omni BT/IR volume auto-switch)
+# 9. Ensure Google Assistant (Katniss) holds android.app.role.ASSISTANT & Voice Interaction settings on every boot
+# (RoleManagerService/RoleObserver wipes assistant & voice_interaction_service to "" if ASSISTANT role has no holder)
+if pkg_in "$ALL_PKGS" "com.google.android.katniss"; then
+  KATNISS_VIS="com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService"
+  KATNISS_REC="com.google.android.katniss/com.google.android.apps.tvsearch.voice.recognition.KatnissRecognitionService"
+
+  pm grant com.google.android.katniss android.permission.RECORD_AUDIO 2>/dev/null || true
+
+  if ! dumpsys role 2>/dev/null | grep -A 3 'name=android.app.role.ASSISTANT' | grep -q 'holders=.*com\.google\.android\.katniss'; then
+    cmd role add-role-holder --user 0 android.app.role.ASSISTANT com.google.android.katniss 2>/dev/null || true
+  fi
+
+  [ "$(settings get secure voice_interaction_service 2>/dev/null | tr -d '\r')" = "$KATNISS_VIS" ] || \
+    settings put secure voice_interaction_service "$KATNISS_VIS"
+  [ "$(settings get secure assistant 2>/dev/null | tr -d '\r')" = "$KATNISS_VIS" ] || \
+    settings put secure assistant "$KATNISS_VIS"
+  [ "$(settings get secure voice_recognition_service 2>/dev/null | tr -d '\r')" = "$KATNISS_REC" ] || \
+    settings put secure voice_recognition_service "$KATNISS_REC"
+fi
+
+# 10. Ensure JioBtAudioHelper service is running (Jio + Airtel Omni BT/IR volume auto-switch)
 if pkg_in "$ALL_PKGS" "com.jiofix.btaudio" && ! pidof com.jiofix.btaudio >/dev/null 2>&1; then
   am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
 fi
 
-# 10. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
+# 11. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
 stop lnt_dtvkit 2>/dev/null || true

@@ -436,7 +436,7 @@
     const-string v1, "OmniRemoteCtrl"
     const/4 v2, 0x6
     if-eqz v0, :cond_ir
-    const-string v3, "Switching Omni/Airtel remote to BT HID volume mode (D0 2F 00 02 01 FE)"
+    const-string v3, "Switching Omni/Airtel remote to BT HID volume mode (D0 2F 00 02 01 0E)"
     invoke-static {v1, v3}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     new-array v2, v2, [B
     fill-array-data v2, :array_bt
@@ -470,7 +470,7 @@
         0x0t
         0x2t
         0x1t
-        -0x2t
+        0xet
     .end array-data
 
     nop
@@ -538,7 +538,7 @@
     return-void
 
     :cond_chk_bt
-    const/4 v3, -0x2
+    const/16 v3, 0xe
     if-ne p1, v3, :cond_done
     iput v2, p0, Lcom/jiofix/btaudio/OmniRemoteController;->appliedMode:I
     iput-boolean v1, p0, Lcom/jiofix/btaudio/OmniRemoteController;->inFlight:Z

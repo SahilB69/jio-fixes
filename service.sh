@@ -92,11 +92,15 @@ if pkg_in "$ALL_PKGS" "dev.dedsec.micbridge"; then
 fi
 
 # 6. Package state enforcement (only toggle if needed)
-# Disable remaining system/product/MGM/updated apps kept out of .replace:
-# - com.jio.remote.btserver (/data/app update; prevents virtual MobileRemote QWERTY input reloads)
-# - MGM GApps packages & stock apps kept disabled rather than replaced
+# Remove any leftover /data/app update for BTRemoteServer (replaced via .replace)
+if pkg_in "$ALL_PKGS" "com.jio.remote.btserver"; then
+  am force-stop com.jio.remote.btserver 2>/dev/null || true
+  pm uninstall com.jio.remote.btserver 2>/dev/null || \
+    pm disable-user --user 0 com.jio.remote.btserver 2>/dev/null || true
+fi
+
+# Disable remaining MGM/stock apps kept out of .replace
 for pkg in \
-  com.jio.remote.btserver \
   com.google.android.tungsten.setupwraith \
   com.google.android.feedback \
   com.google.android.syncadapters.calendar \
@@ -107,7 +111,9 @@ for pkg in \
   com.jio.stb.catv \
   com.android.camera2 \
   com.android.deskclock \
-  com.android.gallery3d
+  com.android.gallery3d \
+  com.jio.universalsetup \
+  com.android.music
 do
   if pkg_in "$ALL_PKGS" "$pkg" && ! pkg_in "$DISABLED_PKGS" "$pkg"; then
     pm disable-user --user 0 "$pkg" 2>/dev/null || true
@@ -122,7 +128,6 @@ if [ ! -f "$MODDIR/.packages_restored" ]; then
     com.jio.stb.bluetooth.profile.overlay \
     com.jio.stb.settings.provider.overlay \
     com.jio.tvsettings.overlay \
-    com.jio.universalsetup \
     com.iwedia.bluetoothconnectionservice
   do
     if pkg_in "$DISABLED_PKGS" "$pkg"; then
@@ -143,8 +148,9 @@ while [ "$i" -lt 30 ]; do
   i=$((i + 1))
 done
 
-# 8. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run
-if pkg_in "$ALL_PKGS" "com.jio.universalsetup"; then
+# 8. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run (when enabled)
+if pkg_in "$ALL_PKGS" "com.jio.universalsetup" && \
+   ! pm list packages -d 2>/dev/null | grep -qx "package:com.jio.universalsetup"; then
   if [ ! -d /data/user/0/com.jio.universalsetup ]; then
     pm uninstall --user 0 com.jio.universalsetup 2>/dev/null || true
     pm install-existing --user 0 com.jio.universalsetup 2>/dev/null || true

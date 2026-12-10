@@ -107,8 +107,6 @@ for pkg in \
   com.android.talkback \
   com.droidlogic.mictoggle \
   com.omni.simplesetup \
-  com.media.jio.sso.stb \
-  com.jio.stb.catv \
   com.android.camera2 \
   com.android.deskclock \
   com.android.gallery3d \

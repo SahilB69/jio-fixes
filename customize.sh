@@ -89,11 +89,30 @@ fi
 # Auto-fix MGM (MindTheGapps) module if installed
 . "$MODPATH/fix_mgm.sh"
 
+# Remove prior /data/app user-app installs for bundled /system/app packages so Android
+# mounts them cleanly as system apps on reboot without signature or shadowing conflicts
+if [ "${BOOTMODE:-false}" = "true" ] && command -v pm >/dev/null 2>&1; then
+  for PKG in com.google.android.youtube.tv com.sahil.btshortcut; do
+    PKG_PATH=$(pm path "$PKG" 2>/dev/null | head -n 1 | tr -d '\r')
+    case "$PKG_PATH" in
+      package:/data/app/*)
+        if ! dumpsys package "$PKG" 2>/dev/null | grep -q 'UPDATED_SYSTEM_APP'; then
+          ui_print "- Removing user-installed $PKG so system app takes over..."
+          am force-stop "$PKG" 2>/dev/null || true
+          pm uninstall "$PKG" >/dev/null 2>&1 || true
+        fi
+        ;;
+    esac
+  done
+fi
+
 # Clear package cache, dalvik cache for patched/bundled APKs & framework, and overlay idmaps so Android re-scans them
 ui_print "- Clearing package_cache & overlay idmaps..."
 rm -rf /data/system/package_cache/*
 rm -f /data/dalvik-cache/*/*services.jar* \
       /data/dalvik-cache/*/*JioBtAudioHelper* \
+      /data/dalvik-cache/*/*YouTubeTVBridge* \
+      /data/dalvik-cache/*/*BluetoothToggle* \
       /data/dalvik-cache/*/*PackageInstaller* \
       /data/dalvik-cache/*/*DroidTvSettings*
 rm -f /data/resource-cache/*DoubleTapHomeOverlay* /data/resource-cache/*TvSettingsOverlay*

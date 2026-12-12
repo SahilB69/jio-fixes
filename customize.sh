@@ -100,6 +100,8 @@ rm -f /data/resource-cache/*DoubleTapHomeOverlay* /data/resource-cache/*TvSettin
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 [ -f "$WV_DST" ] && chcon u:object_r:vendor_file:s0 "$WV_DST" 2>/dev/null || true
+MAC_XML="$MODPATH/system/system_ext/etc/selinux/system_ext_mac_permissions.xml"
+[ -f "$MAC_XML" ] && chcon u:object_r:mac_perms_file:s0 "$MAC_XML" 2>/dev/null || true
 set_perm "$MODPATH/fix_mgm.sh" 0 0 0755
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755

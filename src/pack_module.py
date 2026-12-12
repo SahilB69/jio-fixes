@@ -17,6 +17,7 @@ LF_FILES = [
     "service.sh",
     "system.prop",
     os.path.join("system", "etc", "hosts"),
+    os.path.join("system", "system_ext", "etc", "selinux", "system_ext_mac_permissions.xml"),
     os.path.join("META-INF", "com", "google", "android", "update-binary"),
     os.path.join("META-INF", "com", "google", "android", "updater-script"),
 ]

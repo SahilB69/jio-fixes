@@ -40,6 +40,8 @@ if [ ! -f "$MODDIR/.boot_config_applied" ]; then
   settings put global device_provisioned 1
   settings put secure tv_user_setup_complete 1
   settings put global development_settings_enabled 1
+  settings put global adb_enabled 1
+  setprop persist.sys.usb.config adb 2>/dev/null || true
 
   # 2. Voice services (Mic/Voice key fix)
   settings put secure voice_interaction_service \
@@ -92,12 +94,20 @@ if pkg_in "$ALL_PKGS" "dev.dedsec.micbridge"; then
 fi
 
 # 6. Package state enforcement (only toggle if needed)
-# Remove any leftover /data/app update for BTRemoteServer (replaced via .replace)
-if pkg_in "$ALL_PKGS" "com.jio.remote.btserver"; then
-  am force-stop com.jio.remote.btserver 2>/dev/null || true
-  pm uninstall com.jio.remote.btserver 2>/dev/null || \
-    pm disable-user --user 0 com.jio.remote.btserver 2>/dev/null || true
-fi
+# Remove any leftover /data/app updates/preinstalls for replaced or Jio launcher bloat
+for pkg in \
+  com.jio.remote.btserver \
+  com.iwedia.ui.rjio.launcher.reliance \
+  com.android.app.jio.voiceassist \
+  com.jio.store \
+  com.jio.screensaver
+do
+  if pkg_in "$ALL_PKGS" "$pkg"; then
+    am force-stop "$pkg" 2>/dev/null || true
+    pm uninstall "$pkg" 2>/dev/null || \
+      pm disable-user --user 0 "$pkg" 2>/dev/null || true
+  fi
+done
 
 # Disable remaining MGM/stock apps kept out of .replace
 for pkg in \
@@ -197,3 +207,9 @@ fi
 
 # 11. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
 stop lnt_dtvkit 2>/dev/null || true
+
+# 12. Ensure ADB stays enabled across reboots
+[ "$(settings get global adb_enabled 2>/dev/null | tr -d '\r')" = "1" ] || \
+  settings put global adb_enabled 1
+[ "$(getprop persist.sys.usb.config 2>/dev/null | tr -d '\r')" = "adb" ] || \
+  setprop persist.sys.usb.config adb 2>/dev/null || true

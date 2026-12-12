@@ -31,9 +31,13 @@ if [ -n "$FW" ] && [ -d "$MODPATH/fw_patches/$FW" ]; then
 else
   ui_print "- No pre-patched system binaries for $BUILD_ID; installing universal fixes only."
   # Remove the placeholder PackageInstaller/DroidTvSettings dirs (including their .replace
-  # markers) so stock system APKs remain active when no matching fw_patches exist.
+  # markers) and the debug-signed mac_permissions override so stock system APKs remain active.
   rm -rf "$MODPATH/system/priv-app/PackageInstaller" \
-         "$MODPATH/system/system_ext/priv-app/DroidTvSettings"
+         "$MODPATH/system/system_ext/priv-app/DroidTvSettings" \
+         "$MODPATH/system/system_ext/etc/selinux/system_ext_mac_permissions.xml"
+  rmdir "$MODPATH/system/system_ext/etc/selinux" \
+        "$MODPATH/system/system_ext/etc" \
+        "$MODPATH/system/system_ext" 2>/dev/null || true
 fi
 
 # Remove unused firmware binaries so zero extra files remain

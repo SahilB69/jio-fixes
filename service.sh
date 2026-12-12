@@ -10,6 +10,25 @@ while [ "$(getprop sys.boot_completed)" != "1" ]; do
   BOOT_WAIT=$((BOOT_WAIT + 1))
 done
 
+# 0. Performance & ZRAM tuning early after boot (before heavy background apps swap in)
+if [ "$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null)" = "schedutil" ]; then
+  echo 500000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 2>/dev/null || true
+  echo 1000 > /sys/devices/system/cpu/cpufreq/policy0/schedutil/rate_limit_us 2>/dev/null || true
+fi
+
+echo 0 > /proc/sys/vm/page-cluster 2>/dev/null || true
+if [ "$(cat /sys/block/zram0/disksize 2>/dev/null)" != "805306368" ] || \
+   ! grep -q '\[lz4\]' /sys/block/zram0/comp_algorithm 2>/dev/null; then
+  swapoff /dev/block/zram0 2>/dev/null || true
+  if [ ! -s /proc/swaps ] || ! grep -q '/dev/block/zram0' /proc/swaps 2>/dev/null; then
+    echo 1 > /sys/block/zram0/reset 2>/dev/null || true
+    echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true
+    echo 805306368 > /sys/block/zram0/disksize 2>/dev/null || true
+    mkswap /dev/block/zram0 >/dev/null 2>&1 || true
+    swapon /dev/block/zram0 2>/dev/null || true
+  fi
+fi
+
 NL="
 "
 pkg_in() {
@@ -78,10 +97,13 @@ if [ ! -f "$MODDIR/.boot_config_applied" ]; then
     settings put secure screensaver_enabled 1
   fi
 
-  # 4. Inactivity timer disable via settings
+  # 4. Inactivity timer disable via settings & snappy 0.5x UI animations
   settings put global jio_inactivity_config \
     '{"inactivity_status_modified_time":1420050614948,"inactivity_status":false,"inactivity_window_timeout":0}'
   settings put global jio_inactivity_dismiss 1
+  settings put global window_animation_scale 0.5
+  settings put global transition_animation_scale 0.5
+  settings put global animator_duration_scale 0.5
 
   touch "$MODDIR/.boot_config_applied" 2>/dev/null || true
 fi
@@ -118,7 +140,6 @@ for pkg in \
   com.google.android.tungsten.setupwraith \
   com.google.android.feedback \
   com.google.android.syncadapters.calendar \
-  com.android.talkback \
   com.droidlogic.mictoggle \
   com.omni.simplesetup \
   com.android.camera2 \

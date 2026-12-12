@@ -67,6 +67,10 @@ if [ ! -f "$MODDIR/.boot_config_applied" ]; then
   settings put global send_action_app_error 0
   settings put secure send_action_app_error 0
   settings put global activity_starts_logging_enabled 0
+  case "$(settings get secure ui_night_mode 2>/dev/null | tr -d '\r')" in
+    1|2) ;;
+    *) cmd uimode night yes 2>/dev/null || settings put secure ui_night_mode 2 ;;
+  esac
   if pkg_in "$ALL_PKGS" "com.google.android.backdrop"; then
     settings put global active_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
     settings put global saved_config_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop

@@ -1,240 +1,212 @@
 #!/system/bin/sh
-# service.sh — runs after boot_completed, applies and persists all core Android TV fixes
+# service.sh — late_start service, after boot_completed.
+#
+# Obeys plan.conf written by customize.sh. Missing or unreadable plan => no mutations.
+# Every persistent setting is journaled before its first write so `jio-fixes restore`
+# can put the device back. Transient kernel tuning is never journaled.
 
-MODDIR=${0%/*}
+MODDIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+[ -n "$MODDIR" ] || MODDIR=$(dirname "$0")
+. "$MODDIR/lib/common.sh"
+. "$MODDIR/lib/profile.sh"
 
-BOOT_WAIT=0
-while [ "$(getprop sys.boot_completed)" != "1" ]; do
-  [ "$BOOT_WAIT" -ge 300 ] && exit 1
-  sleep 1
-  BOOT_WAIT=$((BOOT_WAIT + 1))
-done
+PLAN="$MODDIR/plan.conf"
+STATUS="$JF_STATE_DIR/last-run.txt"
+JF_MKSWAP=${JF_MKSWAP:-mkswap}
+JF_SWAPON=${JF_SWAPON:-swapon}
+JF_SWAPOFF=${JF_SWAPOFF:-swapoff}
 
-# 0. Performance & ZRAM tuning early after boot (before heavy background apps swap in)
-if [ "$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null)" = "schedutil" ]; then
-  echo 500000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 2>/dev/null || true
-  echo 1000 > /sys/devices/system/cpu/cpufreq/policy0/schedutil/rate_limit_us 2>/dev/null || true
+if [ ! -f "$PLAN" ]; then
+  jf_warn "plan.conf missing; no changes applied (reinstall the module)"
+  exit 0
 fi
 
-echo 0 > /proc/sys/vm/page-cluster 2>/dev/null || true
-if [ "$(cat /sys/block/zram0/disksize 2>/dev/null)" != "805306368" ] || \
-   ! grep -q '\[lz4\]' /sys/block/zram0/comp_algorithm 2>/dev/null; then
-  swapoff /dev/block/zram0 2>/dev/null || true
-  if [ ! -s /proc/swaps ] || ! grep -q '/dev/block/zram0' /proc/swaps 2>/dev/null; then
-    echo 1 > /sys/block/zram0/reset 2>/dev/null || true
-    echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true
-    echo 805306368 > /sys/block/zram0/disksize 2>/dev/null || true
-    mkswap /dev/block/zram0 >/dev/null 2>&1 || true
-    swapon /dev/block/zram0 2>/dev/null || true
+plan() { jf_plan_get "$PLAN" "$1"; }
+
+APPLIED=""
+SKIPPED=""
+done_() { APPLIED="$APPLIED $1"; }
+skip_() { SKIPPED="$SKIPPED $1($2)"; jf_warn "$1 skipped: $2"; }
+
+# --- boot wait ------------------------------------------------------------
+_i=0
+while [ "$(jf_getprop sys.boot_completed)" != "1" ]; do
+  _i=$((_i + 1))
+  [ "$_i" -ge 300 ] && { jf_warn "boot not completed within 300s; exiting without changes"; exit 1; }
+  sleep 1
+done
+
+# --- features -------------------------------------------------------------
+if [ "$(plan provisioning)" = "on" ]; then
+  jf_set secure user_setup_complete 1
+  jf_set global device_provisioned 1
+  jf_set secure tv_user_setup_complete 1
+  jf_set global development_settings_enabled 1
+  done_ provisioning
+fi
+
+if [ "$(plan assistant)" = "katniss" ]; then
+  if [ "$(jf_pkg_provider com.google.android.katniss)" = "absent" ]; then
+    skip_ assistant "katniss not installed"
+  else
+    KVIS="com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService"
+    KREC="com.google.android.katniss/com.google.android.apps.tvsearch.voice.recognition.KatnissRecognitionService"
+    jf_pm grant com.google.android.katniss android.permission.RECORD_AUDIO >/dev/null
+    if ! jf_dumpsys role | grep -A 3 'name=android.app.role.ASSISTANT' | grep -q 'katniss'; then
+      jf_journal_init
+      jf_journal_add note role.ASSISTANT "-" "before" "katniss"
+      jf_cmd role add-role-holder --user 0 android.app.role.ASSISTANT com.google.android.katniss
+    fi
+    jf_set secure voice_interaction_service "$KVIS"
+    jf_set secure assistant "$KVIS"
+    jf_set secure voice_recognition_service "$KREC"
+    done_ assistant
   fi
 fi
 
-NL="
-"
-pkg_in() {
-  case "$NL$1$NL" in
-    *"$NL"package:"$2$NL"*) return 0 ;;
-    *) return 1 ;;
-  esac
+if [ "$(plan cec)" = "on" ]; then
+  jf_set global hdmi_control_enabled 1
+  done_ cec
+fi
+
+if [ "$(plan animations)" = "0.5" ]; then
+  jf_set global window_animation_scale 0.5
+  jf_set global transition_animation_scale 0.5
+  jf_set global animator_duration_scale 0.5
+  done_ animations
+fi
+
+if [ "$(plan inactivity)" = "off" ]; then
+  jf_set global jio_inactivity_config \
+    '{"inactivity_status_modified_time":1420050614948,"inactivity_status":false,"inactivity_window_timeout":0}'
+  jf_set global jio_inactivity_dismiss 1
+  done_ inactivity
+fi
+
+if [ "$(plan adb_keepalive)" = "on" ]; then
+  jf_set global adb_enabled 1
+  [ "$(jf_getprop persist.sys.usb.config)" = "adb" ] || ${JF_SETPROP:-setprop} persist.sys.usb.config adb 2>/dev/null || true
+  done_ adb_keepalive
+fi
+
+# CPU floor: only raise a policy that is already schedutil, only to a listed frequency.
+if [ "$(plan cpu)" = "schedutil_500" ]; then
+  _ok=0
+  _base=/sys/devices/system/cpu/cpufreq
+  for _p in $(ls "$(jf_syspath "$_base")" 2>/dev/null | grep '^policy'); do
+    _rel="$_base/$_p"
+    _gov=$(jf_rd "$_rel/scaling_governor")
+    [ "$_gov" = "schedutil" ] || continue
+    _min=$(jf_rd "$_rel/scaling_min_freq")
+    case "$_min" in ''|*[!0-9]*) continue ;; esac
+    [ "$_min" -ge 500000 ] && continue
+    grep -qw 500000 "$(jf_syspath "$_rel/scaling_available_frequencies")" 2>/dev/null || continue
+    jf_wr "$_rel/scaling_min_freq" 500000
+    [ "$(jf_rd "$_rel/scaling_min_freq")" = "500000" ] && _ok=1
+  done
+  if [ "$_ok" = "1" ]; then done_ cpu; else skip_ cpu "no schedutil policy accepted 500 MHz"; fi
+fi
+
+# ZRAM: resize only when swap is provably unused; never reset a live swap device.
+if [ "$(plan zram)" = "lz4_768" ]; then
+  _target=805306368
+  _comp=$(jf_rd /sys/block/zram0/comp_algorithm)
+  _size=$(jf_rd /sys/block/zram0/disksize)
+  _swapped=$(awk '$1 ~ /zram0$/ {print "1"; exit}' "$(jf_syspath /proc/swaps)" 2>/dev/null)
+  _used=$(awk '$1 ~ /zram0$/ {print $4+0; exit}' "$(jf_syspath /proc/swaps)" 2>/dev/null)
+  [ -n "$_used" ] || _used=0
+
+  if [ -z "$_comp" ]; then
+    skip_ zram "no zram device"
+  elif ! printf '%s' "$_comp" | grep -q 'lz4'; then
+    skip_ zram "kernel does not offer lz4"
+  elif [ "$_size" = "$_target" ] && [ "$_swapped" = "1" ] &&
+       printf '%s' "$_comp" | grep -q '\[lz4\]' && [ "$_used" -lt 32768 ]; then
+    done_ zram
+  elif [ "$_swapped" = "1" ] && [ "$_used" -ge 32768 ]; then
+    skip_ zram "swap in use (${_used}kB); will retry on a later boot"
+  else
+    _old=$_size
+    _fail=0
+    if [ "$_swapped" = "1" ]; then
+      $JF_SWAPOFF /dev/block/zram0 >/dev/null 2>&1 || _fail=1
+      [ -n "$(awk '$1 ~ /zram0$/ {print "1"}' "$(jf_syspath /proc/swaps)" 2>/dev/null)" ] && _fail=1
+    fi
+    if [ "$_fail" = "0" ]; then
+      jf_wr /sys/block/zram0/reset 1
+      jf_wr /sys/block/zram0/comp_algorithm lz4
+      jf_wr /sys/block/zram0/disksize "$_target"
+      $JF_MKSWAP /dev/block/zram0 >/dev/null 2>&1 || _fail=1
+      $JF_SWAPON /dev/block/zram0 >/dev/null 2>&1 || _fail=1
+      [ "$(jf_rd /sys/block/zram0/disksize)" = "$_target" ] || _fail=1
+      [ -n "$(awk '$1 ~ /zram0$/ {print "1"}' "$(jf_syspath /proc/swaps)" 2>/dev/null)" ] || _fail=1
+    fi
+    if [ "$_fail" = "0" ]; then
+      done_ zram
+    else
+      # Leave the device with a usable swap if anything above failed.
+      [ -n "$_old" ] && [ "$_old" != "0" ] && jf_wr /sys/block/zram0/disksize "$_old"
+      $JF_MKSWAP /dev/block/zram0 >/dev/null 2>&1 || true
+      $JF_SWAPON /dev/block/zram0 >/dev/null 2>&1 || true
+      skip_ zram "relayout failed; original state re-initialised where possible"
+    fi
+  fi
+fi
+
+# Bluetooth helper (only present when the payload was staged by the plan).
+if [ "$(plan bt_audio)" = "auto" ] && [ "$(jf_pkg_provider com.jiofix.btaudio)" != "absent" ]; then
+  if [ "$(jf_pm list packages -d | tr -d '\r' | grep -cx 'package:com.jiofix.btaudio')" = "1" ]; then
+    jf_pm enable com.jiofix.btaudio >/dev/null
+  fi
+  jf_pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION >/dev/null
+  jf_pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION >/dev/null
+  ${JF_APPOPS:-appops} set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+  pidof com.jiofix.btaudio >/dev/null 2>&1 || \
+    ${JF_AM:-am} start-foreground-service -n com.jiofix.btaudio/.BtAudioService >/dev/null 2>&1 || true
+  done_ bt_audio
+fi
+
+# Legacy debloat runtime: package state only, journaled, never uninstalled.
+if [ "$(plan debloat)" = "legacy" ]; then
+  for _pkg in com.omni.simplesetup com.jio.universalsetup com.android.camera2 \
+              com.android.deskclock com.android.gallery3d com.android.music \
+              com.google.android.feedback com.google.android.syncadapters.calendar \
+              com.google.android.tungsten.setupwraith com.droidlogic.mictoggle; do
+    [ "$(jf_pkg_provider "$_pkg")" = "absent" ] && continue
+    jf_set_pkg_state "$_pkg" disabled
+  done
+  stop lnt_dtvkit 2>/dev/null || true
+  done_ legacy_runtime
+fi
+
+# --- health acknowledgment ------------------------------------------------
+jf_boot_ack() {
+  jf_mkdirs "$JF_STATE_DIR"
+  : > "$JF_STATE_DIR/boot.count"
+  date +%s > "$JF_STATE_DIR/boot.acked" 2>/dev/null || true
 }
 
-ALL_PKGS=$(pm list packages 2>/dev/null | tr -d '\r')
-DISABLED_PKGS=$(pm list packages -d 2>/dev/null | tr -d '\r')
-
-# Re-enable JioBtAudioHelper if disabled
-if pkg_in "$ALL_PKGS" "com.jiofix.btaudio" && pkg_in "$DISABLED_PKGS" "com.jiofix.btaudio"; then
-  pm enable com.jiofix.btaudio 2>/dev/null || true
-fi
-
-# One-time permissions & system settings (reset automatically on module upgrade)
-if [ ! -f "$MODDIR/.boot_config_applied" ]; then
-  if pkg_in "$ALL_PKGS" "com.jiofix.btaudio"; then
-    pm grant com.jiofix.btaudio android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
-    pm grant com.jiofix.btaudio android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
-    appops set com.jiofix.btaudio SYSTEM_ALERT_WINDOW allow 2>/dev/null || true
-  fi
-
-  # 1. Provisioning flags & Developer Options (Home key, SetupWraith & Settings fix)
-  settings put secure user_setup_complete 1
-  settings put global device_provisioned 1
-  settings put secure tv_user_setup_complete 1
-  settings put global development_settings_enabled 1
-  settings put global adb_enabled 1
-  setprop persist.sys.usb.config adb 2>/dev/null || true
-
-  # 2. Voice services (Mic/Voice key fix)
-  settings put secure voice_interaction_service \
-    com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
-  settings put secure assistant \
-    com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService
-  settings put secure voice_recognition_service \
-    com.google.android.katniss/com.google.android.apps.tvsearch.voice.recognition.KatnissRecognitionService
-
-  pm grant com.google.android.katniss android.permission.RECORD_AUDIO 2>/dev/null || true
-
-  # 3. HDMI-CEC, Captive Portal & Backdrop Screensaver
-  settings put global hdmi_control_enabled 1
-  settings put global hdmi_control_auto_device_off_enabled 1
-  # Default CEC volume control to off so STB volume keys work on all TVs;
-  # users with CEC-volume-capable TVs/AVRs can toggle it in Display & Sound -> HDMI CEC.
-  case "$(settings get global hdmi_control_volume_control_enabled 2>/dev/null | tr -d '\r')" in
-    0|1) ;;
-    *) settings put global hdmi_control_volume_control_enabled 0 ;;
-  esac
-  settings put global captive_portal_mode 0
-  settings put global captive_portal_detection_enabled 0
-  settings put global send_action_app_error 0
-  settings put secure send_action_app_error 0
-  settings put global activity_starts_logging_enabled 0
-  case "$(settings get secure ui_night_mode 2>/dev/null | tr -d '\r')" in
-    1|2) ;;
-    *) cmd uimode night yes 2>/dev/null || settings put secure ui_night_mode 2 ;;
-  esac
-  if pkg_in "$ALL_PKGS" "com.google.android.backdrop"; then
-    settings put global active_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
-    settings put global saved_config_dream com.google.android.backdrop/com.google.android.backdrop.Backdrop
-    settings put secure screensaver_components com.google.android.backdrop/com.google.android.backdrop.Backdrop
-    settings put secure screensaver_enabled 1
-  fi
-
-  # 4. Inactivity timer disable via settings & snappy 0.5x UI animations
-  settings put global jio_inactivity_config \
-    '{"inactivity_status_modified_time":1420050614948,"inactivity_status":false,"inactivity_window_timeout":0}'
-  settings put global jio_inactivity_dismiss 1
-  settings put global window_animation_scale 0.5
-  settings put global transition_animation_scale 0.5
-  settings put global animator_duration_scale 0.5
-
-  touch "$MODDIR/.boot_config_applied" 2>/dev/null || true
-fi
-
-# 5. Enable MicBridge accessibility service if installed
-if pkg_in "$ALL_PKGS" "dev.dedsec.micbridge"; then
-  CUR=$(settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')
-  case "$CUR" in
-    *dev.dedsec.micbridge*) ;;
-    ""|null) settings put secure enabled_accessibility_services "dev.dedsec.micbridge/.MicA11yService" ;;
-    *) settings put secure enabled_accessibility_services "$CUR:dev.dedsec.micbridge/.MicA11yService" ;;
-  esac
-  settings put secure accessibility_enabled 1
-fi
-
-# 6. Package state enforcement (only toggle if needed)
-# Remove any leftover /data/app updates/preinstalls for replaced or Jio launcher bloat
-for pkg in \
-  com.jio.remote.btserver \
-  com.iwedia.ui.rjio.launcher.reliance \
-  com.android.app.jio.voiceassist \
-  com.jio.store \
-  com.jio.screensaver
-do
-  if pkg_in "$ALL_PKGS" "$pkg"; then
-    am force-stop "$pkg" 2>/dev/null || true
-    pm uninstall "$pkg" 2>/dev/null || \
-      pm disable-user --user 0 "$pkg" 2>/dev/null || true
-  fi
-done
-
-# Disable remaining MGM/stock apps kept out of .replace
-for pkg in \
-  com.google.android.tungsten.setupwraith \
-  com.google.android.feedback \
-  com.google.android.syncadapters.calendar \
-  com.droidlogic.mictoggle \
-  com.omni.simplesetup \
-  com.android.camera2 \
-  com.android.deskclock \
-  com.android.gallery3d \
-  com.jio.universalsetup \
-  com.android.music
-do
-  if pkg_in "$ALL_PKGS" "$pkg" && ! pkg_in "$DISABLED_PKGS" "$pkg"; then
-    pm disable-user --user 0 "$pkg" 2>/dev/null || true
-    am force-stop "$pkg" 2>/dev/null || true
-  fi
-done
-
-if [ ! -f "$MODDIR/.packages_restored" ]; then
-  for pkg in \
-    com.jio.doubletaphome.overlay \
-    com.jio.overlay.common \
-    com.jio.stb.bluetooth.profile.overlay \
-    com.jio.stb.settings.provider.overlay \
-    com.jio.tvsettings.overlay \
-    com.iwedia.bluetoothconnectionservice
-  do
-    if pkg_in "$DISABLED_PKGS" "$pkg"; then
-      pm enable "$pkg" 2>/dev/null || true
-    fi
-  done
-  touch "$MODDIR/.packages_restored" 2>/dev/null || true
-fi
-
-# 7. Wait for dev.bootcomplete=1 & User 0 CE storage unlock (FBE) before touching CE paths or starting services
-i=0
-while [ "$i" -lt 30 ]; do
-  if [ "$(getprop dev.bootcomplete)" = "1" ] && \
-     { [ "$(getprop ro.crypto.type)" != "file" ] || [ "$(getprop sys.user.0.ce_available)" = "true" ]; }; then
-    break
-  fi
+_wait_pm=0
+while [ "$_wait_pm" -lt 30 ]; do
+  jf_pm list packages >/dev/null 2>&1 && break
+  _wait_pm=$((_wait_pm + 1))
   sleep 1
-  i=$((i + 1))
 done
-
-# 8. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run (when enabled)
-if pkg_in "$ALL_PKGS" "com.jio.universalsetup" && \
-   ! pm list packages -d 2>/dev/null | grep -qx "package:com.jio.universalsetup"; then
-  if [ ! -d /data/user/0/com.jio.universalsetup ]; then
-    pm uninstall --user 0 com.jio.universalsetup 2>/dev/null || true
-    pm install-existing --user 0 com.jio.universalsetup 2>/dev/null || true
-  fi
-  if [ -d /data/user/0/com.jio.universalsetup ] && \
-     ! grep -q 'name="dbdelete111" value="true"' /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml 2>/dev/null; then
-    mkdir -p /data/user/0/com.jio.universalsetup/shared_prefs
-    cat <<'EOF' > /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="dbdelete111" value="true" />
-</map>
-EOF
-    chown -R 1000:1000 /data/user/0/com.jio.universalsetup/shared_prefs
-    chmod 0771 /data/user/0/com.jio.universalsetup/shared_prefs
-    chmod 0660 /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml
-    restorecon -R /data/user/0/com.jio.universalsetup/shared_prefs 2>/dev/null || \
-      chcon -R u:object_r:system_app_data_file:s0 /data/user/0/com.jio.universalsetup/shared_prefs 2>/dev/null || true
-  fi
+_home=$(jf_cmd package resolve-activity --brief -c android.intent.category.HOME android.intent.action.MAIN 2>/dev/null | tail -n 1 | tr -d '\r')
+if [ -n "$_home" ] && [ "$_home" != "No activity found" ]; then
+  jf_boot_ack
+else
+  jf_warn "home activity did not resolve; boot guard will not be cleared"
 fi
 
-# 9. Ensure Google Assistant (Katniss) holds android.app.role.ASSISTANT & Voice Interaction settings on every boot
-# (RoleManagerService/RoleObserver wipes assistant & voice_interaction_service to "" if ASSISTANT role has no holder)
-if pkg_in "$ALL_PKGS" "com.google.android.katniss"; then
-  KATNISS_VIS="com.google.android.katniss/.search.serviceapi.KatnissVoiceInteractionService"
-  KATNISS_REC="com.google.android.katniss/com.google.android.apps.tvsearch.voice.recognition.KatnissRecognitionService"
+jf_mkdirs "$JF_STATE_DIR"
+{
+  printf 'plan=%s\n' "$(plan profile)"
+  printf 'applied=%s\n' "${APPLIED# }"
+  printf 'skipped=%s\n' "${SKIPPED# }"
+  printf 'finished=%s\n' "$(date +%s 2>/dev/null)"
+} > "$STATUS" 2>/dev/null || true
 
-  pm grant com.google.android.katniss android.permission.RECORD_AUDIO 2>/dev/null || true
-
-  if ! dumpsys role 2>/dev/null | grep -A 3 'name=android.app.role.ASSISTANT' | grep -q 'holders=.*com\.google\.android\.katniss'; then
-    cmd role add-role-holder --user 0 android.app.role.ASSISTANT com.google.android.katniss 2>/dev/null || true
-  fi
-
-  [ "$(settings get secure voice_interaction_service 2>/dev/null | tr -d '\r')" = "$KATNISS_VIS" ] || \
-    settings put secure voice_interaction_service "$KATNISS_VIS"
-  [ "$(settings get secure assistant 2>/dev/null | tr -d '\r')" = "$KATNISS_VIS" ] || \
-    settings put secure assistant "$KATNISS_VIS"
-  [ "$(settings get secure voice_recognition_service 2>/dev/null | tr -d '\r')" = "$KATNISS_REC" ] || \
-    settings put secure voice_recognition_service "$KATNISS_REC"
-fi
-
-# 10. Ensure JioBtAudioHelper service is running (Jio + Airtel Omni BT/IR volume auto-switch)
-if pkg_in "$ALL_PKGS" "com.jiofix.btaudio" && ! pidof com.jiofix.btaudio >/dev/null 2>&1; then
-  am start-foreground-service -n com.jiofix.btaudio/.BtAudioService 2>/dev/null || true
-fi
-
-# 11. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
-stop lnt_dtvkit 2>/dev/null || true
-
-# 12. Ensure ADB stays enabled across reboots
-[ "$(settings get global adb_enabled 2>/dev/null | tr -d '\r')" = "1" ] || \
-  settings put global adb_enabled 1
-[ "$(getprop persist.sys.usb.config 2>/dev/null | tr -d '\r')" = "adb" ] || \
-  setprop persist.sys.usb.config adb 2>/dev/null || true
+jf_note "applied:${APPLIED:- none}"
+[ -n "$SKIPPED" ] && jf_note "skipped:${SKIPPED}"
+exit 0

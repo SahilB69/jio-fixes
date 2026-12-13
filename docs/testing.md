@@ -32,7 +32,13 @@ Covered:
 | `restore` | dry-run is read-only, originals restored, unset keys deleted, user edits preserved |
 | `packer` | explicit shipping list, no dev material, manifest generated, LF enforced |
 
-CI runs the same suite plus `sh -n` on every script, on Ubuntu.
+CI runs `sh -n`, blocking shellcheck (with the Android/mksh exceptions documented in
+the workflow), the suite and the packager, on Ubuntu, and uploads the built ZIP.
+
+A note on check visibility: the workflow file arrives with this PR, and workflows
+from a fork need maintainer approval before they run in the base repository. Until
+then the PR shows no checks; the same workflow runs green on every push to the fork
+branch and the run URL is linked in the PR conversation.
 
 ## Device validation checklist
 

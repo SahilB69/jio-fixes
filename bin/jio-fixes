@@ -74,6 +74,8 @@ cmd_ack() {
 cmd_restore() {
   _dry=0
   [ "$1" = "--dry-run" ] && _dry=1
+  # verb: "would" for a dry run, "done" otherwise
+  verb() { if [ "$_dry" = "1" ]; then printf 'would'; else printf 'done'; fi; }
   [ -f "$JF_JOURNAL" ] || { echo "nothing to restore"; return 0; }
   _rc=0
   while IFS='	' read -r _kind _name _key _orig _applied; do
@@ -86,10 +88,10 @@ cmd_restore() {
           continue
         fi
         if [ "$_orig" = "__ABSENT__" ]; then
-          printf '%s delete  %s/%s (was unset)\n' "$([ "$_dry" = 1 ] && echo would || echo done)" "$_name" "$_key"
+          printf '%s delete  %s/%s (was unset)\n' "$(verb)" "$_name" "$_key"
           [ "$_dry" = 1 ] || { jf_settings delete "$_name" "$_key" >/dev/null; }
         else
-          printf '%s restore %s/%s = %s\n' "$([ "$_dry" = 1 ] && echo would || echo done)" "$_name" "$_key" "$_orig"
+          printf '%s restore %s/%s = %s\n' "$(verb)" "$_name" "$_key" "$_orig"
           [ "$_dry" = 1 ] || { jf_settings put "$_name" "$_key" "$_orig" >/dev/null; }
         fi
         ;;
@@ -98,12 +100,12 @@ cmd_restore() {
         case "$_applied" in
           disabled)
             [ "$_dis" = "1" ] || { printf 'keep    %s package state changed since apply\n' "$_name"; continue; }
-            printf '%s enable  %s\n' "$([ "$_dry" = 1 ] && echo would || echo done)" "$_name"
+            printf '%s enable  %s\n' "$(verb)" "$_name"
             [ "$_dry" = 1 ] || jf_pm enable "$_name" >/dev/null
             ;;
           enabled)
             [ "$_dis" = "0" ] || { printf 'keep    %s package state changed since apply\n' "$_name"; continue; }
-            printf '%s disable %s (original state)\n' "$([ "$_dry" = 1 ] && echo would || echo done)" "$_name"
+            printf '%s disable %s (original state)\n' "$(verb)" "$_name"
             [ "$_dry" = 1 ] || jf_pm disable-user --user 0 "$_name" >/dev/null
             ;;
         esac
@@ -111,7 +113,7 @@ cmd_restore() {
       note)
         case "$_name" in
           role.ASSISTANT)
-            printf '%s remove assistant role holder %s\n' "$([ "$_dry" = 1 ] && echo would || echo done)" "$_applied"
+            printf '%s remove assistant role holder %s\n' "$(verb)" "$_applied"
             [ "$_dry" = 1 ] || jf_cmd role remove-role-holder --user 0 android.app.role.ASSISTANT "$_applied" >/dev/null
             ;;
         esac

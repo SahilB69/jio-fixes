@@ -179,8 +179,7 @@ jf_resolve() {
   _cfg=""
   _cfg_ok=0
   if [ -f "$JF_CONFIG" ]; then
-    _parsed=$(jf_config_parse "$JF_CONFIG")
-    if [ $? -eq 0 ]; then
+    if _parsed=$(jf_config_parse "$JF_CONFIG"); then
       _cfg=$_parsed
       _cfg_ok=1
     else

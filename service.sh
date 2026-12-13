@@ -93,8 +93,9 @@ fi
 if [ "$(plan cpu)" = "schedutil_500" ]; then
   _ok=0
   _base=/sys/devices/system/cpu/cpufreq
-  for _p in $(ls "$(jf_syspath "$_base")" 2>/dev/null | grep '^policy'); do
-    _rel="$_base/$_p"
+  for _ppath in "$(jf_syspath "$_base")"/policy*; do
+    [ -d "$_ppath" ] || continue
+    _rel="$_base/${_ppath##*/}"
     _gov=$(jf_rd "$_rel/scaling_governor")
     [ "$_gov" = "schedutil" ] || continue
     _min=$(jf_rd "$_rel/scaling_min_freq")

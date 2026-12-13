@@ -8,15 +8,17 @@ jobs:
   host-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: shell syntax
         run: |
           for f in customize.sh service.sh post-fs-data.sh uninstall.sh fix_mgm.sh \
                    bin/jio-fixes lib/common.sh lib/profile.sh lib/guard.sh tools/preview.sh; do
             sh -n "$f" || exit 1
           done
-      - name: shellcheck (informational)
-        continue-on-error: true
+      # Exceptions are Android/mksh specific: dynamic sourcing of module libs
+      # (SC1090/SC1091), deliberate word splitting on package lists (SC2086) and
+      # literal $ inside single quotes for device-side commands (SC2016).
+      - name: shellcheck
         run: |
           sudo apt-get update -qq && sudo apt-get install -y shellcheck
           shellcheck -s sh -e SC2086,SC2016,SC1090,SC1091,SC2034,SC2015,SC2059 \

@@ -31,7 +31,7 @@ sh /data/adb/modules/jio-fixes/bin/jio-fixes status
 Read-only, no root required, nothing is written:
 
 ```
-tools/preview.sh --serial 10.1.1.1:5555
+tools/preview.sh --serial 192.168.1.50:5555
 ```
 
 It prints the device identity, the resolved plan for that build, the current

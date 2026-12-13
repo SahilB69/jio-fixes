@@ -1,49 +1,135 @@
 # Jio STB Fixes (`jio-fixes`)
 
-Magisk module providing core Android TV usability fixes for **Jio JMSK200A (`23.1.11`)**, with universal fallback support for other firmware builds.
+Model-aware Magisk module for Jio set-top boxes. It replaces v1.39's "apply
+everything everywhere" behaviour with **one exact device profile per supported
+build**: unsupported devices are left completely untouched, and every optional
+change is a named, reversible switch.
 
-## Download & Install
+| Profile | Firmware binaries | Default behaviour |
+|---|---|---|
+| `JMSK200A` `23.1.11` | pre-patched set, hash-verified | identical to v1.39 |
+| `JMSC200A` `25.1.9` | stock kept | changes nothing unless you ask |
 
-1. Grab the latest `jio-fixes.zip` from **[Releases](../../releases)**.
-2. Open **Magisk** on your Jio STB → **Modules** → **Install from storage** → select `jio-fixes.zip`.
-3. Reboot the STB.
+Anything else — another model, another firmware, or an incomplete identity —
+aborts during install before a single file is staged.
+
+## Install
+
+1. *(optional)* write `/data/adb/jio-fixes/config.conf` — see
+   [docs/configuration.md](docs/configuration.md).
+2. Grab `jio-fixes.zip` from [Releases](../../releases).
+3. Magisk → **Modules** → **Install from storage** → select the ZIP → reboot.
+
+Check the result:
+
+```
+sh /data/adb/modules/jio-fixes/bin/jio-fixes status
+```
+
+## Preview before you install
+
+Read-only, no root required, nothing is written:
+
+```
+tools/preview.sh --serial 10.1.1.1:5555
+```
+
+It prints the device identity, the resolved plan for that build, the current
+CPU/ZRAM/settings state, installed modules and any other module that owns the same
+paths.
 
 ## Features
 
-- **Bluetooth Audio Helper & Global Remote Key Handler (`system/app/JioBtAudioHelper`, `com.jiofix.btaudio`):**
-  - Displays a sleek connect/disconnect overlay banner (`BtBannerOverlay`) when Bluetooth A2DP headphones connect or disconnect.
-  - Automatically switches the WEIDA RTL8762C Jio BLE Remote (`JioRemoteController`) between **Bluetooth volume mode** (`08 F5 00`) when A2DP headphones connect and **Universal TV IR mode** (`08 F5 01`, preserving `07 F9 01`) when headphones disconnect, so volume keys seamlessly control Bluetooth headphone volume while connected and TV volume via IR when disconnected (initializing the Kehwin SDK only when a Jio remote is bonded/connected so Airtel-only setups avoid 500ms background polling).
-  - Automatically switches Airtel Xstream / Omni BLE remotes (`057a:00b7`, `OmniRemoteController`, Omni SSU GATT service `c88d51cb-efda-4708-8e72-cd9e79110171` / characteristic `ea3dddca-cee7-4ada-becf-83e1a94d092a`) between **BT HID volume mode** (`D0 2F 00 02 01 0E`) when A2DP headphones connect and **TV IR volume mode** (`D0 2F 00 02 01 00`) when headphones disconnect, preserving ATVV microphone streaming while Bluetooth audio is active.
-  - Eliminates 1–1.5s skipped audio at the start of cold Bluetooth A2DP playback (`ACTION_WARM_A2DP`, `WarmA2dpRunnable`) by pre-warming the A2DP PCM output in `BtAudioService` when `MediaFocusControl.requestAudioFocus()` grants audio focus while BT A2DP is actively connected, paired with a 60s `ro.audio.flinger_standbytime_ms=60000` standby timeout in `system.prop`.
-  - Handles Jio & Airtel BLE remote global keys (`GlobalKeyReceiver`, enforced via `GlobalKeyManager` overrides in `services.jar` plus `res/xml/global_keys.xml` in `DoubleTapHomeOverlay.apk`) to launch **Netflix** (`KEYCODE_F7`), **Hotstar** (`KEYCODE_F8`), **JioCinema** (`KEYCODE_F9`), **YouTube** (`KEYCODE_F10`, supporting `com.google.android.youtube.tv`, `org.smarttube.stable`, and `com.jio.yt`), **Prime Video** (`KEYCODE_F11` → `com.amazon.amazonvideo.livingroom`), **All Apps** (`KEYCODE_F12` → `android.intent.action.ALL_APPS`), **Android TV Settings** (`KEYCODE_SETTINGS` → `com.android.tv.settings`), **Live TV** (`KEYCODE_TV` → `com.fenyx.jtv`), and **Bluetooth Toggle** (`KEYCODE_F5` → `com.sahil.btshortcut`), while leaving `KEYCODE_F6` and `KEYCODE_HELP` unmapped.
-- **Bundled System Helper Apps (`system/app/`):**
-  - **YouTube TV Bridge (`system/app/YouTubeTVBridge`, `com.google.android.youtube.tv` `3.4-fix`):** System app bridging YouTube intents to SmartTube (`org.smarttube.stable` / `beta` / `fdroid`), patched to strip Google Assistant voice parameters (`launch=voice`, `vs`, `vq`, `inApp`, `command_id`) on video/home intents, normalize `MEDIA_PLAY_FROM_SEARCH` & `SEARCH` intents, handle `vnd.youtube` links, and convert Assistant `vq` voice searches so Google Assistant playback, home launch, and search work properly (`customize.sh` removes any prior `/data/app` user copy cleanly).
-  - **Bluetooth Toggle (`system/app/BluetoothToggle`, `com.sahil.btshortcut` `1.3`):** System app (`KEYCODE_F5` / launcher shortcut) for 1-click connect/disconnect of paired Bluetooth A2DP/Headset devices (`customize.sh` removes any prior `/data/app` user copy cleanly).
-- **Seamless Bluetooth Connect/Disconnect (`service.sh`, `.replace`):**
-  - Systemlessly hides `BTRemoteServer` (`com.jio.remote.btserver`, preventing virtual `MobileRemote` QWERTY input creation/removal on headphone ACL events that forces launcher/video reloads), along with `JioSettings`, `JioService`, `JioRcuUpdate`, and other Jio/stock bloat apps via `.replace`, and uninstalls leftover `/data/app` updates/preinstalls (`com.jio.remote.btserver`, `com.iwedia.ui.rjio.launcher.reliance`, `com.android.app.jio.voiceassist`, `com.jio.store`, `com.jio.screensaver`) in `service.sh`.
-- **Google Cast & Screen Casting Fix (`customize.sh`):**
-  - Systemlessly patches `/vendor/lib/libwvhidl.so` (`mediashell_app` -> `u:r:priv_app:`) during module installation so `com.google.android.apps.mediashell` passes Widevine's `signRSA` caller check for Cast JWT authentication and screen casting without needing a `mediashell_app` SELinux domain.
-- **Pre-patched Firmware Binaries & SELinux Mapping (`fw_patches/23.1.11/`, `system/system_ext/etc/selinux/`):**
-  - `PackageInstaller.apk`, `DroidTvSettings.apk`, and `services.jar` (sideloading / settings / framework fixes automatically selected for matching firmware in `customize.sh`, including `BluetoothPairingDialog` focus preservation when accessibility services are enabled, `SliceFragment` reload fix after `Pair accessory` / `AddAccessoryActivity`, deterministic `GlobalKeyManager` remote key routing, Double-Tap Home behavior, HDMI-CEC hotplug wakeup when the TV powers on, `InputManagerService` / `AccessibilityManagerService` volume press-and-hold repeat preservation across accessibility `VolumeDialog` toggles, `DisplayContent` wakeup reload prevention for `0x057a` Airtel / `0x2717` Xiaomi BLE remotes, and `MediaFocusControl` Bluetooth A2DP pre-warm).
-  - Includes `system_ext_mac_permissions.xml` (labeled `u:object_r:mac_perms_file:s0` in `customize.sh`) mapping re-signed `com.android.tv.settings` (`DroidTvSettings`) to `seinfo="platform"` so Settings works cleanly even after a factory reset (`/data` wipe).
-- **Core Android TV & Provisioning Fixes (`service.sh`, `post-fs-data.sh`, `system.prop`):**
-  - Sets provisioning flags (`user_setup_complete`, `device_provisioned`, `tv_user_setup_complete`), enables Developer Options, and enforces `adb_enabled=1` / `persist.sys.usb.config=adb` across boots.
-  - Configures Google Assistant / Katniss (`com.google.android.katniss`) as the `android.app.role.ASSISTANT` role holder, voice interaction service, and recognition service on every boot and grants `RECORD_AUDIO`.
-  - Enables HDMI-CEC (`hdmi_control_enabled`, defaults `hdmi_control_volume_control_enabled=0` if unset), defaults system Night Mode (`ui_night_mode=2` via `cmd uimode night yes` if unset, so SystemUI volume overlay and `JioIME` keyboard use dark theme), sets UI animation scales to `0.5x`, disables captive portal checks, and configures Backdrop screensaver.
-  - Applies responsive ZRAM/CPU performance tuning (`schedutil` `500 MHz` min + `1 ms` `rate_limit_us`, `768 MB` `lz4` ZRAM, `vm.page-cluster=0`) on boot.
-  - Replaces stock launcher, inactivity timer, PackageInstaller, and DroidTvSettings (`.replace` markers + overlays `DoubleTapHomeOverlay.apk` & `TvSettingsOverlay.apk`) and maps remote keys (`Vendor_2717_Product_32b9.kl`, `Vendor_057a_Product_00b7.kl`).
-  - **Debloat & Telemetry Cleanup (merged from `jio-debloat`):**
-    - Systemlessly hides persistent/unused bloat via `.replace`: `AKA` (`com.jio.adc.aka`), `BTRemoteServer` (`com.jio.remote.btserver`), `Bioscope` (`com.jio.bioscopecontentservice`), `CalendarProvider` (`com.android.providers.calendar`), `GamePadUtility` (`com.aksys.jiogamepad`), `JioAdc` (`com.jio.adc.embedded`), `JioAdsPushService` (`com.jio.stbadservice`), `JioAppOptimizer` (`com.jio.appoptimizer`), `JioBackgroundScheduler` (`com.jio.backgroundscheduler`), `JioCast` (`com.jio.dialserver`), `JioCommandReceiver` (`com.rjil.jio.stb.commandreceiver`), `JioHttpUpdate` (`com.jio.httpupdate`), `JioLauncher` (`com.jio.launcher`), `JioLiveTV` (`com.jio.stb.catv`), `JioMemoryManager` (`com.jio.smartmemorymanager`), `JioMrServer` (`com.rjl.mobileremote.receiver`), `JioRcuUpdate` (`com.jio.stb.rcuupdate`), `JioRemoteDiagnostics` (`com.jio.stb.remotediagnose`), `JioSCIService` (`com.omni.sci`), `JioSDKService` (`com.jio.sdk`), `JioSTBInactivityTimer` (`com.jiostb.inactivitytimer`), `JioSTBSetup` (`com.jiostb.fti`), `JioScreensaver` (`com.jio.screensaver`), `JioService` (`com.jio.stb.jioservice`), `JioSettings` (`com.rjil.jiostbsetting`), `JioSmartStats` (`com.jio.systemstats`), `JioStbSsoService` (`com.media.jio.sso.stb`), `JioStbWidget` (`com.jio.stbwidget`), `JioStore` (`com.jio.store`), `JioTalkback` (`com.android.talkback`), `JioUsbUpdate` (`com.jio.usbupdate`), `JioVoice` (`com.android.app.jio.voiceassist`), `PADI` (`com.netflix.partnertoken`), `PODLogService` (`com.rjil.podlogservice`), `TR069` (`com.jio.tr069client`), and `inputsource` (`com.jio.stb.tifextn`).
-    - Disables `com.omni.simplesetup`, `com.jio.universalsetup`, `com.android.camera2`, `com.android.deskclock`, `com.android.gallery3d`, `com.android.music`, `com.google.android.feedback`, `com.google.android.syncadapters.calendar`, and `com.google.android.tungsten.setupwraith` in `service.sh` (keeping Backdrop active via `active_dream`, `saved_config_dream`, and `screensaver_components`), stops the unused Live TV `lnt_dtvkit` daemon (`service.sh`), disables Android error-reporting/activity-logging flags (`send_action_app_error=0`, `activity_starts_logging_enabled=0`), and blocks Jio heartbeat/ACS/push endpoints (`jiodeviceheartbeat-v4.jio.com`, `jiodeviceheartbeat-v6.jio.com`, `dev-jiodeviceheartbeat-*.jio.com`, `acs.oss.jio.com`, `iotacs.jioconnect.com`, `auth.push.jio.com`, `ndelivery.push.jio.com`) in `system/etc/hosts`.
-  - Silences Jio proprietary boot video and wakeup chime (`post-fs-data.sh`, `system/media/`) and installs the Android TV 11 ADT-3 boot animation (from [khurramrizvi/atv11_bootanimation](https://github.com/khurramrizvi/atv11_bootanimation)).
-  - Auto-fixes MindTheGapps (`MGM`) module layout in `fix_mgm.sh` (both on install in `customize.sh` and before Magisk mount in `post-fs-data.sh` if `MGM` is flashed after `jio-fixes`: moves `GoogleServicesFramework` to `/product/priv-app`, merges `privapp-permissions`, extracts 32-bit `lib/arm/*.so`).
-  - Prevents `com.jio.universalsetup` from wiping its local data on first run (`irlearn.xml`) when enabled.
+Everything below is a per-feature option; see
+[docs/configuration.md](docs/configuration.md) for the full table.
 
-## Repository Layout
+* **Debloat** (`debloat=legacy|custom|none`) — systemless `.replace` markers. Package
+  state, when a build needs it, is journaled and reversible. **Nothing is ever
+  uninstalled.**
+* **Telemetry/OTA sinkhole** (`telemetry_block`) — Jio OTA, TR-069, ACS, heartbeat,
+  push and ad endpoints in `hosts`.
+* **Boot animation** (`boot_art`) and wake-chime/boot-video suppression.
+* **HDMI-CEC** (`cec`) — enables CEC only; volume routing and TV power-off stay as
+  the user set them.
+* **Animations** (`animations`) — window/transition/animator scales at 0.5×.
+* **Performance** (`cpu`, `zram`) — raise a supported `schedutil` floor to 500 MHz and
+  optionally use 768 MiB LZ4 ZRAM. ZRAM is only relaid out when swap is provably
+  unused, and the old state is restored if any step fails.
+* **Bluetooth audio helper** (`bt_audio`) — `JioBtAudioHelper`: connect/disconnect
+  banner, BT/IR volume mode switching for Jio and Airtel Omni remotes, A2DP pre-warm.
+* **Bluetooth toggle** (`bt_toggle`) — `BluetoothToggle` shortcut app.
+* **Inactivity popup suppression** (`inactivity`), **Assistant/Katniss wiring**
+  (`assistant`), **provisioning flags** (`provisioning`), **ADB persistence**
+  (`adb_keepalive`), **HOME selection** (`home`).
+* **Google package repair** (`google_fix=auto`) — fixes the layout of *one already
+  installed* known provider module (GSF on `product`, merged privapp permissions,
+  `lib/arm` extraction). Multiple providers is a conflict and is skipped.
+* **Vendor keylayouts**, product overlays, and firmware patches — only on the build
+  they were made for.
 
-- `customize.sh`, `fix_mgm.sh`, `service.sh`, `post-fs-data.sh`, `system.prop`, `module.prop`, `META-INF/` — Magisk module scripts & metadata
-- `system/` — Overlays, keylayouts, boot animation, `.replace` markers, and prebuilt system apps (`JioBtAudioHelper.apk`, `YouTubeTVBridge.apk`, `BluetoothToggle.apk`)
-- `fw_patches/` — Firmware-specific pre-patched `services.jar`, `PackageInstaller.apk`, and `DroidTvSettings.apk` (`23.1.11`)
-- `src/DoubleTapHomeOverlay/` — `DoubleTapHomeOverlay.apk` manifest & XML resources (`global_keys.xml`, `integers.xml`)
-- `src/JioBtAudioHelper/` — Smali source files (`smali_classes2/com/jiofix/btaudio/`), `AndroidManifest.xml`, and `build_bt_helper.py`
-- `src/pack_module.py` — Zip packager & LF line-ending verifier
+## What changed from v1.39
+
+* Unsupported devices: **no more "universal fixes"** that hide apps and uninstall
+  packages on a model nobody tested.
+* No `pm uninstall` of YouTube TV / Bluetooth Toggle. If a different signer already
+  provides the package, the bundled app is not staged at all.
+* Every persistent setting is journaled before its first write, and can be reverted.
+* A module-scoped boot guard replaces the "count boots and hope" behaviour: after
+  three boots without a healthy start, only `jio-fixes` is disabled, with no reboot
+  loop.
+* ZRAM is no longer reset while it holds live pages.
+* Conflicts with other modules are reported instead of overwritten.
+
+Full detail in [CHANGELOG.md](CHANGELOG.md).
+
+## Files
+
+```
+customize.sh          plan resolution + selective staging (fails closed)
+service.sh            late_start features, journaled settings, health ack
+post-fs-data.sh       boot guard, Google provider repair, bootanim restart
+fix_mgm.sh            provider-aware Google layout repair (sourced)
+uninstall.sh          preserves state, prints recovery steps
+lib/                  detection, config parsing, journal, guard
+profiles/             one exact identity per supported build
+payload/              everything mountable, staged only when selected
+bin/jio-fixes         status / plan / journal / restore / ack
+tools/preview.sh      read-only preflight
+tests/                host suite (no device needed)
+docs/                 compatibility, configuration, recovery, testing
+src/pack_module.py    explicit shipping list, manifests, LF/duplicate checks
+```
+
+## Recovery
+
+Short version: `bin/jio-fixes restore --dry-run`, then `restore`, then disable the
+module and reboot. Manual disable from a bootlooped box:
+
+```
+adb shell "PATH=/debug_ramdisk:/sbin:$PATH; su -c 'touch /data/adb/modules/jio-fixes/disable'"
+adb reboot
+```
+
+Details, limits and what is *not* restored automatically:
+[docs/recovery.md](docs/recovery.md).
+
+## Requirements
+
+Magisk 24+ (magic mount), Android 11 / SDK 30, 32-bit ARM. The `JMSC200A` profile is
+detection- and staging-validated; its Bluetooth helper and vendor keylayouts are not
+validated on that box yet and are therefore capped off.
+
+## Credits
+
+* `JioBtAudioHelper`, `BluetoothToggle`, the GlobalKey shortcut set, the ATV11 boot
+  animation and the original 23.1.11 firmware patches: this project's author and the
+  community members who produced them.
+* ATV11 boot animation: [khurramrizvi/atv11_bootanimation](https://github.com/khurramrizvi/atv11_bootanimation).
+* Google layout knowledge (GSF on `product`, privapp merge, `lib/arm`) is shared with
+  other Jio STB fix projects; the code here is independent and provider-agnostic.
+
+## License
+
+No license file is present in this repository, so no license is granted beyond what
+GitHub's terms allow. Do not redistribute the ZIP or its bundled binaries without the
+maintainer's permission.

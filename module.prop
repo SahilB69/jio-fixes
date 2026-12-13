@@ -1,6 +1,6 @@
 id=jio-fixes
-name=Jio STB Fixes (JMSK200A)
-version=v1.39-jmsk200a
-versionCode=41
+name=Jio STB Fixes
+version=v1.40-model-aware
+versionCode=42
 author=community
-description=Core Android TV fixes, Cast/Widevine signRSA fix, debloat, telemetry cleanup, ATV11 bootanim, HDMI-CEC, BT audio helper, Bluetooth Toggle & fixed YouTube TV Bridge system apps, ZRAM/schedutil/UI tuning, and keylayouts for Jio JMSK200A
+description=Model-aware Android TV fixes for Jio STB (JMSK200A 23.1.11, JMSC200A 25.1.9): optional debloat, telemetry sinkhole, ATV11 boot animation, HDMI-CEC, BT audio helper, ZRAM/schedutil tuning, keylayouts. Unsupported devices are left untouched.

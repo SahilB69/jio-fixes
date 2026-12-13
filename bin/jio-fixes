@@ -1,0 +1,137 @@
+#!/system/bin/sh
+# jio-fixes control tool.
+#
+#   sh /data/adb/modules/jio-fixes/bin/jio-fixes status
+#   sh .../jio-fixes plan
+#   sh .../jio-fixes journal
+#   sh .../jio-fixes restore [--dry-run]
+#   sh .../jio-fixes ack
+#
+# Restores only values this module still owns: a key is reverted when its current
+# value equals what we applied, so later user edits are left alone.
+
+_selfdir=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+if [ -n "${JF_MODDIR:-}" ]; then
+  MODDIR=$JF_MODDIR
+elif [ -d /data/adb/modules/jio-fixes/lib ]; then
+  MODDIR=/data/adb/modules/jio-fixes
+else
+  MODDIR=${_selfdir:-/data/adb/jio-fixes/restore}
+fi
+. "$MODDIR/lib/common.sh"
+. "$MODDIR/lib/profile.sh"
+. "$MODDIR/lib/guard.sh"
+
+PLAN="$MODDIR/plan.conf"
+
+usage() {
+  sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+cmd_status() {
+  printf 'module: %s\n' "$(sed -n 's/^version=//p' "$MODDIR/module.prop" 2>/dev/null | head -n 1)"
+  printf 'state:  %s\n' "$([ -f "$MODDIR/disable" ] && echo disabled || echo enabled)"
+  if [ -f "$PLAN" ]; then
+    printf 'plan (%s):\n' "$(jf_plan_get "$PLAN" profile)"
+    for _k in home youtube debloat telemetry_block boot_art keylayout cpu zram animations cec inactivity assistant provisioning adb_keepalive google_fix bt_audio bt_toggle; do
+      printf '  %-16s %s\n' "$_k" "$(jf_plan_get "$PLAN" "$_k")"
+    done
+  else
+    printf 'plan: MISSING (boot scripts will not act)\n'
+  fi
+  [ -f "$JF_STATE_DIR/last-run.txt" ] && { printf 'last run:\n'; sed 's/^/  /' "$JF_STATE_DIR/last-run.txt"; }
+  [ -s "$MODDIR/conflicts.txt" ] && { printf 'conflicts (not staged):\n'; sed 's/^/  /' "$MODDIR/conflicts.txt"; }
+  printf 'guard:\n'; jf_guard_state | sed 's/^/  /'
+  if [ -f "$JF_JOURNAL" ]; then
+    printf 'journal: %s record(s)\n' "$(grep -c . "$JF_JOURNAL" 2>/dev/null || echo 0)"
+  else
+    printf 'journal: none\n'
+  fi
+  if [ -f "$JF_STATE_DIR/last-run.txt" ]; then :; fi
+  for _k in /sys/block/zram0/disksize /sys/block/zram0/comp_algorithm; do
+    [ -e "$(jf_syspath "$_k")" ] && printf 'now %s = %s\n' "$_k" "$(jf_rd "$_k")"
+  done
+  printf 'now cpu min = %s\n' "$(jf_rd /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq)"
+}
+
+cmd_plan() {
+  [ -f "$PLAN" ] || { echo "plan.conf missing"; return 1; }
+  cat "$PLAN"
+}
+
+cmd_journal() {
+  [ -f "$JF_JOURNAL" ] || { echo "no journal"; return 0; }
+  printf 'kind\tname\tkey\toriginal\tapplied\n'
+  awk -F'\t' '{printf "%s\t%s\t%s\t%s\t%s\n", $1, $2, $3, $4, $5}' "$JF_JOURNAL"
+}
+
+cmd_ack() {
+  jf_guard_ack
+  rm -f "$MODDIR/disable" 2>/dev/null || true
+  echo "guard cleared; module will be active on next boot"
+}
+
+cmd_restore() {
+  _dry=0
+  [ "$1" = "--dry-run" ] && _dry=1
+  # verb: "would" for a dry run, "done" otherwise
+  verb() { if [ "$_dry" = "1" ]; then printf 'would'; else printf 'done'; fi; }
+  [ -f "$JF_JOURNAL" ] || { echo "nothing to restore"; return 0; }
+  _rc=0
+  while IFS='	' read -r _kind _name _key _orig _applied; do
+    case "$_kind" in
+      settings)
+        _now=$(jf_settings get "$_name" "$_key" | tr -d '\r')
+        [ "$_now" = "null" ] && _now=__ABSENT__
+        if [ "$_now" != "$_applied" ]; then
+          printf 'keep    %s/%s = %s (changed since apply)\n' "$_name" "$_key" "${_now}"
+          continue
+        fi
+        if [ "$_orig" = "__ABSENT__" ]; then
+          printf '%s delete  %s/%s (was unset)\n' "$(verb)" "$_name" "$_key"
+          [ "$_dry" = 1 ] || { jf_settings delete "$_name" "$_key" >/dev/null; }
+        else
+          printf '%s restore %s/%s = %s\n' "$(verb)" "$_name" "$_key" "$_orig"
+          [ "$_dry" = 1 ] || { jf_settings put "$_name" "$_key" "$_orig" >/dev/null; }
+        fi
+        ;;
+      pkg)
+        _dis=$(jf_pm list packages -d | tr -d '\r' | grep -cx "package:$_name")
+        case "$_applied" in
+          disabled)
+            [ "$_dis" = "1" ] || { printf 'keep    %s package state changed since apply\n' "$_name"; continue; }
+            printf '%s enable  %s\n' "$(verb)" "$_name"
+            [ "$_dry" = 1 ] || jf_pm enable "$_name" >/dev/null
+            ;;
+          enabled)
+            [ "$_dis" = "0" ] || { printf 'keep    %s package state changed since apply\n' "$_name"; continue; }
+            printf '%s disable %s (original state)\n' "$(verb)" "$_name"
+            [ "$_dry" = 1 ] || jf_pm disable-user --user 0 "$_name" >/dev/null
+            ;;
+        esac
+        ;;
+      note)
+        case "$_name" in
+          role.ASSISTANT)
+            printf '%s remove assistant role holder %s\n' "$(verb)" "$_applied"
+            [ "$_dry" = 1 ] || jf_cmd role remove-role-holder --user 0 android.app.role.ASSISTANT "$_applied" >/dev/null
+            ;;
+        esac
+        ;;
+    esac
+  done < "$JF_JOURNAL"
+  if [ "$_dry" = 0 ]; then
+    mv "$JF_JOURNAL" "$JF_JOURNAL.restored.$(date +%s 2>/dev/null)" 2>/dev/null || rm -f "$JF_JOURNAL"
+    echo "journal archived. Disable/remove the module, then reboot."
+  fi
+  return $_rc
+}
+
+case "$1" in
+  status) cmd_status ;;
+  plan) cmd_plan ;;
+  journal) cmd_journal ;;
+  restore) shift; cmd_restore "$@" ;;
+  ack) cmd_ack ;;
+  *) usage; exit 1 ;;
+esac

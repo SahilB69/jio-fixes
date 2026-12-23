@@ -17,15 +17,29 @@ if [ "$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null
 fi
 
 echo 0 > /proc/sys/vm/page-cluster 2>/dev/null || true
-if [ "$(cat /sys/block/zram0/disksize 2>/dev/null)" != "805306368" ] || \
-   ! grep -q '\[lz4\]' /sys/block/zram0/comp_algorithm 2>/dev/null; then
-  swapoff /dev/block/zram0 2>/dev/null || true
-  if [ ! -s /proc/swaps ] || ! grep -q '/dev/block/zram0' /proc/swaps 2>/dev/null; then
-    echo 1 > /sys/block/zram0/reset 2>/dev/null || true
-    echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true
-    echo 805306368 > /sys/block/zram0/disksize 2>/dev/null || true
-    mkswap /dev/block/zram0 >/dev/null 2>&1 || true
-    swapon /dev/block/zram0 2>/dev/null || true
+if [ -b /dev/block/zram0 ] && [ -f /sys/block/zram0/disksize ]; then
+  ZRAM_TARGET=805306368
+  ZRAM_CUR_SIZE=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
+  ZRAM_CUR_ALG=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' /sys/block/zram0/comp_algorithm 2>/dev/null || true)
+  ZRAM_HAS_LZ4=0
+  if [ -f /sys/block/zram0/comp_algorithm ] && grep -qw lz4 /sys/block/zram0/comp_algorithm 2>/dev/null; then
+    ZRAM_HAS_LZ4=1
+  fi
+  if [ "$ZRAM_CUR_SIZE" != "$ZRAM_TARGET" ] || \
+     { [ "$ZRAM_HAS_LZ4" -eq 1 ] && [ "$ZRAM_CUR_ALG" != "lz4" ]; }; then
+    swapoff /dev/block/zram0 2>/dev/null || true
+    if [ ! -s /proc/swaps ] || ! grep -q '/dev/block/zram0' /proc/swaps 2>/dev/null; then
+      echo 1 > /sys/block/zram0/reset 2>/dev/null || true
+      if [ "$ZRAM_HAS_LZ4" -eq 1 ]; then
+        echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || \
+          { [ -n "$ZRAM_CUR_ALG" ] && echo "$ZRAM_CUR_ALG" > /sys/block/zram0/comp_algorithm 2>/dev/null || true; }
+      fi
+      if ! echo "$ZRAM_TARGET" > /sys/block/zram0/disksize 2>/dev/null && [ "${ZRAM_CUR_SIZE:-0}" -gt 0 ] 2>/dev/null; then
+        echo "$ZRAM_CUR_SIZE" > /sys/block/zram0/disksize 2>/dev/null || true
+      fi
+      mkswap /dev/block/zram0 >/dev/null 2>&1 || true
+      swapon /dev/block/zram0 2>/dev/null || true
+    fi
   fi
 fi
 
@@ -60,7 +74,12 @@ if [ ! -f "$MODDIR/.boot_config_applied" ]; then
   settings put secure tv_user_setup_complete 1
   settings put global development_settings_enabled 1
   settings put global adb_enabled 1
-  setprop persist.sys.usb.config adb 2>/dev/null || true
+  USB_CFG=$(getprop persist.sys.usb.config 2>/dev/null | tr -d '\r')
+  case "$USB_CFG" in
+    *adb*) ;;
+    "") setprop persist.sys.usb.config adb 2>/dev/null || true ;;
+    *) setprop persist.sys.usb.config "${USB_CFG},adb" 2>/dev/null || true ;;
+  esac
 
   # 2. Voice services (Mic/Voice key fix)
   settings put secure voice_interaction_service \
@@ -183,13 +202,14 @@ done
 
 # 8. Prevent JioUniversalSetup (Kehwin IrDbManager) from self-deleting /data/user/0/com.jio.universalsetup on first run (when enabled)
 if pkg_in "$ALL_PKGS" "com.jio.universalsetup" && \
-   ! pm list packages -d 2>/dev/null | grep -qx "package:com.jio.universalsetup"; then
+   ! pkg_in "$DISABLED_PKGS" "com.jio.universalsetup"; then
   if [ ! -d /data/user/0/com.jio.universalsetup ]; then
     pm uninstall --user 0 com.jio.universalsetup 2>/dev/null || true
     pm install-existing --user 0 com.jio.universalsetup 2>/dev/null || true
   fi
   if [ -d /data/user/0/com.jio.universalsetup ] && \
      ! grep -q 'name="dbdelete111" value="true"' /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml 2>/dev/null; then
+    UNI_OWNER=$(stat -c '%u:%g' /data/user/0/com.jio.universalsetup 2>/dev/null || echo "1000:1000")
     mkdir -p /data/user/0/com.jio.universalsetup/shared_prefs
     cat <<'EOF' > /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
@@ -197,7 +217,7 @@ if pkg_in "$ALL_PKGS" "com.jio.universalsetup" && \
     <boolean name="dbdelete111" value="true" />
 </map>
 EOF
-    chown -R 1000:1000 /data/user/0/com.jio.universalsetup/shared_prefs
+    chown -R "$UNI_OWNER" /data/user/0/com.jio.universalsetup/shared_prefs
     chmod 0771 /data/user/0/com.jio.universalsetup/shared_prefs
     chmod 0660 /data/user/0/com.jio.universalsetup/shared_prefs/irlearn.xml
     restorecon -R /data/user/0/com.jio.universalsetup/shared_prefs 2>/dev/null || \
@@ -213,7 +233,7 @@ if pkg_in "$ALL_PKGS" "com.google.android.katniss"; then
 
   pm grant com.google.android.katniss android.permission.RECORD_AUDIO 2>/dev/null || true
 
-  if ! dumpsys role 2>/dev/null | grep -A 3 'name=android.app.role.ASSISTANT' | grep -q 'holders=.*com\.google\.android\.katniss'; then
+  if ! dumpsys role 2>/dev/null | grep -A 6 'name=android.app.role.ASSISTANT' | grep -q 'holders=.*com\.google\.android\.katniss'; then
     cmd role add-role-holder --user 0 android.app.role.ASSISTANT com.google.android.katniss 2>/dev/null || true
   fi
 
@@ -233,8 +253,12 @@ fi
 # 11. Stop unused Live TV DTVKit daemon (starts on dev.bootcomplete=1)
 stop lnt_dtvkit 2>/dev/null || true
 
-# 12. Ensure ADB stays enabled across reboots
+# 12. Ensure ADB stays enabled across reboots without clobbering composite USB modes (e.g. mtp,adb)
 [ "$(settings get global adb_enabled 2>/dev/null | tr -d '\r')" = "1" ] || \
   settings put global adb_enabled 1
-[ "$(getprop persist.sys.usb.config 2>/dev/null | tr -d '\r')" = "adb" ] || \
-  setprop persist.sys.usb.config adb 2>/dev/null || true
+USB_CFG=$(getprop persist.sys.usb.config 2>/dev/null | tr -d '\r')
+case "$USB_CFG" in
+  *adb*) ;;
+  "") setprop persist.sys.usb.config adb 2>/dev/null || true ;;
+  *) setprop persist.sys.usb.config "${USB_CFG},adb" 2>/dev/null || true ;;
+esac

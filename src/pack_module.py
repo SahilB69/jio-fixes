@@ -5,10 +5,10 @@ MOD_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_DIR = os.path.join(MOD_DIR, "dist")
 OUT_ZIP = os.path.join(DIST_DIR, "jio-fixes.zip")
 
-EXCLUDE_DIRS = {".git", "dist", "src", "__pycache__"}
-EXCLUDE_FILES = {".gitignore", ".gitattributes"}
+EXCLUDE_DIRS = {".git", ".github", "dist", "src", "__pycache__"}
+EXCLUDE_FILES = {".gitignore", ".gitattributes", "README.md"}
 
-# Ensure LF line endings on all shell/prop/hosts/updater scripts
+# Ensure LF line endings on all shell/prop/hosts/keylayout/updater scripts inside the zip
 LF_FILES = [
     "customize.sh",
     "fix_mgm.sh",
@@ -18,6 +18,8 @@ LF_FILES = [
     "system.prop",
     os.path.join("system", "etc", "hosts"),
     os.path.join("system", "system_ext", "etc", "selinux", "system_ext_mac_permissions.xml"),
+    os.path.join("system", "usr", "keylayout", "Vendor_057a_Product_00b7.kl"),
+    os.path.join("system", "usr", "keylayout", "Vendor_2717_Product_32b9.kl"),
     os.path.join("META-INF", "com", "google", "android", "update-binary"),
     os.path.join("META-INF", "com", "google", "android", "updater-script"),
 ]
@@ -25,15 +27,7 @@ LF_FILES = [
 
 def main() -> None:
     os.makedirs(DIST_DIR, exist_ok=True)
-    for rel in LF_FILES:
-        p = os.path.join(MOD_DIR, rel)
-        with open(p, "rb") as f:
-            raw = f.read()
-        fixed = raw.replace(b"\r\n", b"\n")
-        if fixed != raw:
-            print("Normalized CRLF -> LF:", rel)
-            with open(p, "wb") as f:
-                f.write(fixed)
+    lf_arc_set = {rel.replace("\\", "/") for rel in LF_FILES}
 
     tmp_zip = OUT_ZIP + ".tmp"
     if os.path.exists(tmp_zip):
@@ -48,7 +42,12 @@ def main() -> None:
                 full = os.path.join(dp, fn)
                 rel = os.path.relpath(full, MOD_DIR).replace("\\", "/")
                 ctype = zipfile.ZIP_STORED if rel.endswith(".zip") else zipfile.ZIP_DEFLATED
-                z.write(full, rel, compress_type=ctype)
+                if rel in lf_arc_set:
+                    with open(full, "rb") as f:
+                        data = f.read().replace(b"\r\n", b"\n")
+                    z.writestr(rel, data, compress_type=ctype)
+                else:
+                    z.write(full, rel, compress_type=ctype)
 
     os.replace(tmp_zip, OUT_ZIP)
     print("Built:", OUT_ZIP, os.path.getsize(OUT_ZIP))

@@ -1,5 +1,4 @@
 import argparse
-import glob
 import os
 import shutil
 import subprocess
@@ -13,7 +12,7 @@ SCRATCH = os.environ.get(
 PROJ = os.path.join(SCRATCH, "bt_audio_helper")
 KW_SMALI = os.path.join(SCRATCH, "smali", "JioUniversalSetup_kw")
 TMP_UNI = os.path.join(SCRATCH, "tmp_jio_uni")
-JAVA = os.environ.get("JAVA_EXE", r"C:\Program Files\Java\jre1.8.0_513\bin\java.exe")
+JAVA = os.environ.get("JAVA_EXE", "java")
 FW_DIR = os.path.join(SCRATCH, "apktool_fw")
 OUT_APK = os.path.join(MOD_ROOT, "system", "app", "JioBtAudioHelper", "JioBtAudioHelper.apk")
 
@@ -82,20 +81,6 @@ def find_tool(explicit: str, env_var: str, filename: str) -> str:
         os.path.join(MOD_ROOT, "tools", filename),
         os.path.join(HERE, "tools", filename),
     ])
-    candidates.extend(
-        glob.glob(
-            os.path.join(
-                os.path.expanduser("~"),
-                ".gemini",
-                "antigravity-cli",
-                "brain",
-                "*",
-                "scratch",
-                "tools",
-                filename,
-            )
-        )
-    )
     for c in candidates:
         if c and os.path.isfile(c):
             return c

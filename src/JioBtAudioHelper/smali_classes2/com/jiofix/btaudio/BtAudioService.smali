@@ -25,6 +25,8 @@
 
 .field private volatile lastWarmMs:J
 
+.field private volatile warmingA2dp:Z
+
 .field private overlay:Lcom/jiofix/btaudio/BtBannerOverlay;
 
 .field private pendingBannerRunnable:Ljava/lang/Runnable;
@@ -397,9 +399,10 @@
     if-ne v0, v3, :cond_ca
 
     if-eqz v2, :cond_a7
-    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
     invoke-virtual {v2}, Landroid/bluetooth/BluetoothDevice;->getAddress()Ljava/lang/String;
     move-result-object v3
+    if-eqz v3, :cond_a7
+    iget-object v1, p0, Lcom/jiofix/btaudio/BtAudioService;->connectedA2dpMacs:Ljava/util/HashSet;
     invoke-virtual {v1, v3}, Ljava/util/HashSet;->add(Ljava/lang/Object;)Z
 
     :cond_a7
@@ -784,12 +787,26 @@
     return-void
 
     :cond_go
+    iget-boolean v2, p0, Lcom/jiofix/btaudio/BtAudioService;->warmingA2dp:Z
+    if-eqz v2, :cond_start_warm
+    return-void
+
+    :cond_start_warm
+    const/4 v2, 0x1
+    iput-boolean v2, p0, Lcom/jiofix/btaudio/BtAudioService;->warmingA2dp:Z
     iput-wide v0, p0, Lcom/jiofix/btaudio/BtAudioService;->lastWarmMs:J
     new-instance v0, Ljava/lang/Thread;
     new-instance v1, Lcom/jiofix/btaudio/BtAudioService$WarmA2dpRunnable;
     invoke-direct {v1, p0}, Lcom/jiofix/btaudio/BtAudioService$WarmA2dpRunnable;-><init>(Lcom/jiofix/btaudio/BtAudioService;)V
     invoke-direct {v0, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
     invoke-virtual {v0}, Ljava/lang/Thread;->start()V
+    return-void
+.end method
+
+.method clearWarmingA2dp()V
+    .registers 2
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lcom/jiofix/btaudio/BtAudioService;->warmingA2dp:Z
     return-void
 .end method
 

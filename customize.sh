@@ -18,6 +18,10 @@ esac
 
 if [ -n "$FW" ] && [ -d "$MODPATH/fw_patches/$FW" ]; then
   ui_print "- Installing patched binaries for $FW..."
+  if [ -f "$MODPATH/fw_patches/$FW/SHA256SUMS" ] && command -v sha256sum >/dev/null 2>&1; then
+    (cd "$MODPATH/fw_patches/$FW" && sha256sum -c SHA256SUMS >/dev/null 2>&1) || \
+      abort "! Checksum mismatch in fw_patches/$FW; aborting install."
+  fi
   mkdir -p "$MODPATH/system/framework" \
            "$MODPATH/system/priv-app/PackageInstaller" \
            "$MODPATH/system/system_ext/priv-app/DroidTvSettings"
@@ -81,9 +85,11 @@ if [ -f "$WV_SRC" ]; then
     else
       ui_print "- Warning: Failed to copy $WV_SRC; skipping Cast patch."
     fi
-  elif "$GREP_BIN" -q 'u:r:priv_app:' "$WV_SRC" 2>/dev/null; then
+  elif [ -f "/data/adb/modules/jio-fixes/system/$WV_REL" ] && \
+       "$GREP_BIN" -q 'u:r:priv_app:' "/data/adb/modules/jio-fixes/system/$WV_REL" 2>/dev/null; then
+    # On newer Magisk without .magisk/mirror/, upgrades see the already-mounted patched overlay.
     mkdir -p "$(dirname "$WV_DST")"
-    cp -f "$WV_SRC" "$WV_DST" && \
+    cp -f "/data/adb/modules/jio-fixes/system/$WV_REL" "$WV_DST" && \
       ui_print "- Preserved existing patched libwvhidl.so for Cast signRSA."
   else
     ui_print "- libwvhidl.so does not need Cast signRSA patch; skipping."
@@ -101,7 +107,11 @@ if [ "${BOOTMODE:-false}" = "true" ] && command -v pm >/dev/null 2>&1; then
     case "$PKG_PATH" in
       package:/data/app/*)
         if ! dumpsys package "$PKG" 2>/dev/null | grep -q 'UPDATED_SYSTEM_APP'; then
-          ui_print "- Removing user-installed $PKG so system app takes over..."
+          if [ "$PKG" = "com.google.android.youtube.tv" ]; then
+            ui_print "! Warning: Removing user-installed $PKG (and its data) so YouTubeTVBridge takes over."
+          else
+            ui_print "- Removing user-installed $PKG so system app takes over..."
+          fi
           am force-stop "$PKG" 2>/dev/null || true
           pm uninstall "$PKG" >/dev/null 2>&1 || true
         fi

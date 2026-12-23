@@ -615,6 +615,13 @@
     if-ne p3, v0, :cond_close
     if-eqz p1, :cond_close
     invoke-virtual {p1}, Landroid/bluetooth/BluetoothGatt;->discoverServices()Z
+    move-result v0
+    if-nez v0, :cond_disc_ok
+    const-string v0, "discoverServices returned false"
+    invoke-static {v1, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
+    invoke-direct {p0}, Lcom/jiofix/btaudio/OmniRemoteController;->closeGatt()V
+
+    :cond_disc_ok
     return-void
 
     :cond_close

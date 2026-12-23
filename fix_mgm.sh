@@ -42,7 +42,8 @@ for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
     GSF_BLOCK=$(sed -n '/<privapp-permissions package="com.google.android.gsf">/,/<\/privapp-permissions>/p' "$SE_XML")
     if [ -n "$GSF_BLOCK" ]; then
       export GSF_BLOCK
-      if awk '/<\/permissions>/ { print ENVIRON["GSF_BLOCK"] } { print }' "$P_XML" > "${P_XML}.tmp"; then
+      if awk '/<\/permissions>/ { print ENVIRON["GSF_BLOCK"] } { print }' "$P_XML" > "${P_XML}.tmp" && \
+         grep -q 'package="com.google.android.gsf"' "${P_XML}.tmp"; then
         unset GSF_BLOCK
         mv "${P_XML}.tmp" "$P_XML"
         chmod 644 "$P_XML"
@@ -51,6 +52,7 @@ for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
       else
         unset GSF_BLOCK
         rm -f "${P_XML}.tmp"
+        mgm_log "  ! Could not merge GSF privapp-permissions into $P_XML"
       fi
     fi
   fi
@@ -65,6 +67,10 @@ for MGM_DIR in /data/adb/modules/MGM /data/adb/modules_update/MGM; do
         mv "$APP_DIR/lib/arm/.extracted" "$STAMP" 2>/dev/null || true
       fi
       if [ -f "$APK" ] && { [ -z "$(ls -A "$APP_DIR/lib/arm" 2>/dev/null)" ] || [ ! -f "$STAMP" ] || [ "$APK" -nt "$STAMP" ]; }; then
+        if ! $UNZIP_CMD -l "$APK" "lib/armeabi-v7a/*.so" 2>/dev/null | grep -q '\.so$'; then
+          touch "$STAMP" 2>/dev/null || true
+          continue
+        fi
         mkdir -p "$APP_DIR/lib/arm"
         if $UNZIP_CMD -oq -j "$APK" "lib/armeabi-v7a/*.so" -d "$APP_DIR/lib/arm/" 2>/dev/null; then
           touch "$STAMP" 2>/dev/null || true

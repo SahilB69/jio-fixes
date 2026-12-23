@@ -66,6 +66,8 @@
     .catch Ljava/lang/Throwable; {:try_start_rel1 .. :try_end_rel1} :catch_rel1
     :catch_rel1
     :cond_ret
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService$WarmA2dpRunnable;->this$0:Lcom/jiofix/btaudio/BtAudioService;
+    invoke-virtual {v0}, Lcom/jiofix/btaudio/BtAudioService;->clearWarmingA2dp()V
     return-void
 
     :catch_err
@@ -77,6 +79,8 @@
     .catch Ljava/lang/Throwable; {:try_start_rel2 .. :try_end_rel2} :catch_rel2
     :catch_rel2
     :cond_ret2
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService$WarmA2dpRunnable;->this$0:Lcom/jiofix/btaudio/BtAudioService;
+    invoke-virtual {v0}, Lcom/jiofix/btaudio/BtAudioService;->clearWarmingA2dp()V
     return-void
 
     :catch_all
@@ -88,5 +92,7 @@
     .catch Ljava/lang/Throwable; {:try_start_rel3 .. :try_end_rel3} :catch_rel3
     :catch_rel3
     :cond_throw
+    iget-object v0, p0, Lcom/jiofix/btaudio/BtAudioService$WarmA2dpRunnable;->this$0:Lcom/jiofix/btaudio/BtAudioService;
+    invoke-virtual {v0}, Lcom/jiofix/btaudio/BtAudioService;->clearWarmingA2dp()V
     throw v1
 .end method

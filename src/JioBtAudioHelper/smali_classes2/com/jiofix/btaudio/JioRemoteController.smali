@@ -104,6 +104,7 @@
     const/16 v3, 0x14
     new-array v3, v3, [B
     const/4 v4, 0x0
+    :try_start_hex
     :goto_18
     invoke-virtual {p0}, Ljava/lang/String;->length()I
     move-result v5
@@ -130,6 +131,8 @@
     invoke-virtual {v1, v4}, Landroid/bluetooth/BluetoothGattCharacteristic;->setWriteType(I)V
     invoke-virtual {v0, v1}, Landroid/bluetooth/BluetoothGatt;->writeCharacteristic(Landroid/bluetooth/BluetoothGattCharacteristic;)Z
     move-result v4
+    :try_end_hex
+    .catch Ljava/lang/Throwable; {:try_start_hex .. :try_end_hex} :catch_hex
     new-instance v5, Ljava/lang/StringBuilder;
     invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
     const-string v6, "sendRawHex result="
@@ -139,6 +142,13 @@
     move-result-object v5
     invoke-static {v2, v5}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     return v4
+
+    :catch_hex
+    move-exception v4
+    const-string v5, "sendRawHex failed"
+    invoke-static {v2, v5, v4}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    const/4 v0, 0x0
+    return v0
 
     :cond_4c
     const-string v0, "sendRawHex: gatt/char null"
@@ -154,6 +164,14 @@
     invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
     iget-object v1, p0, Lcom/jiofix/btaudio/JioRemoteController;->timeoutRunnable:Ljava/lang/Runnable;
     invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+    iget-object v1, p0, Lcom/jiofix/btaudio/JioRemoteController;->saveRunnable:Ljava/lang/Runnable;
+    invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+    iget-object v1, p0, Lcom/jiofix/btaudio/JioRemoteController;->doneRunnable:Ljava/lang/Runnable;
+    invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+
+    const/4 v0, 0x0
+    sput-object v0, Lcom/jiofix/btaudio/JioRemoteController;->lastGatt:Landroid/bluetooth/BluetoothGatt;
+    sput-object v0, Lcom/jiofix/btaudio/JioRemoteController;->lastWriteChar:Landroid/bluetooth/BluetoothGattCharacteristic;
 
     iget-object v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->kwManager:Lcom/kehwin/irsetupsdk/manager/KwManager;
     if-eqz v0, :cond_1e
@@ -450,6 +468,9 @@
     :cond_29
     const/4 v0, 0x0
     iput-boolean v0, p0, Lcom/jiofix/btaudio/JioRemoteController;->gattReady:Z
+    const/4 v0, 0x0
+    sput-object v0, Lcom/jiofix/btaudio/JioRemoteController;->lastGatt:Landroid/bluetooth/BluetoothGatt;
+    sput-object v0, Lcom/jiofix/btaudio/JioRemoteController;->lastWriteChar:Landroid/bluetooth/BluetoothGattCharacteristic;
 
     :cond_2c
     :goto_2c

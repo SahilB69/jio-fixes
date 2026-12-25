@@ -1,2 +1,4 @@
 persist.vendor.media.bootvideo=0
 ro.audio.flinger_standbytime_ms=60000
+ro.hdmi.cec.source.power_state_change_on_active_source_lost=standby_now
+log.tag.amlAudioMixer=S

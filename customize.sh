@@ -96,6 +96,52 @@ if [ -f "$WV_SRC" ]; then
   fi
 fi
 
+# Systemlessly patch /vendor/lib/hw/audio.primary.amlogic.so (23.1.11) to fix an
+# ABBA deadlock between a2dp_out_close (holds a2dp_lock across pthread_join) and
+# a2dp_out_monitor_thread (blocked on pthread_mutex_lock(a2dp_lock)). Replace the
+# monitor thread's lock with pthread_mutex_trylock so it exits cleanly on close
+# instead of wedging audio.service-droidlogic / amlAudioMixer16 until HAL restart.
+AUD_REL="vendor/lib/hw/audio.primary.amlogic.so"
+AUD_DST="$MODPATH/system/$AUD_REL"
+AUD_ORIG_SHA="e184fbfb265720b944cb534ef8b6bc0eee1efa73f857e94af1137d0494732a41"
+AUD_PATCHED_SHA="6ee57af67d9bc8e0eaed52ad04ea8516432b3e1e3245688350888a61f70ab875"
+if [ -n "$MP" ] && [ -f "$MP/.magisk/mirror/$AUD_REL" ]; then
+  AUD_SRC="$MP/.magisk/mirror/$AUD_REL"
+else
+  AUD_SRC="/$AUD_REL"
+fi
+
+if [ -f "$AUD_SRC" ] && command -v sha256sum >/dev/null 2>&1; then
+  AUD_SHA=$(sha256sum "$AUD_SRC" 2>/dev/null | cut -d' ' -f1)
+  if [ "$AUD_SHA" = "$AUD_ORIG_SHA" ]; then
+    mkdir -p "$(dirname "$AUD_DST")"
+    if cp -f "$AUD_SRC" "$AUD_DST"; then
+      printf '\050\106\110\360\026\351\000\050\012\321\100\362\154\060\300\362\001\000\132\370\000\000\150\261\120\106\001\360\023\371\011\340\000\044\013\340\000\277\000\277\000\277\000\277\000\277\000\277\000\277\000\277' | \
+        dd of="$AUD_DST" bs=1 seek=272384 conv=notrunc 2>/dev/null
+      NEW_SHA=$(sha256sum "$AUD_DST" 2>/dev/null | cut -d' ' -f1)
+      if [ "$NEW_SHA" = "$AUD_PATCHED_SHA" ]; then
+        ui_print "- Patched audio.primary.amlogic.so for A2DP disconnect deadlock."
+      else
+        ui_print "- Warning: Failed to verify audio.primary.amlogic.so patch; skipping."
+        rm -f "$AUD_DST"
+      fi
+    else
+      ui_print "- Warning: Failed to copy $AUD_SRC; skipping A2DP deadlock patch."
+    fi
+  elif [ "$AUD_SHA" = "$AUD_PATCHED_SHA" ]; then
+    mkdir -p "$(dirname "$AUD_DST")"
+    cp -f "$AUD_SRC" "$AUD_DST" && \
+      ui_print "- Preserved existing patched audio.primary.amlogic.so for A2DP deadlock fix."
+  elif [ -f "/data/adb/modules/jio-fixes/system/$AUD_REL" ] && \
+       [ "$(sha256sum "/data/adb/modules/jio-fixes/system/$AUD_REL" 2>/dev/null | cut -d' ' -f1)" = "$AUD_PATCHED_SHA" ]; then
+    mkdir -p "$(dirname "$AUD_DST")"
+    cp -f "/data/adb/modules/jio-fixes/system/$AUD_REL" "$AUD_DST" && \
+      ui_print "- Preserved existing patched audio.primary.amlogic.so for A2DP deadlock fix."
+  else
+    ui_print "- audio.primary.amlogic.so does not match known 23.1.11 build; skipping A2DP deadlock patch."
+  fi
+fi
+
 # Auto-fix MGM (MindTheGapps) module if installed
 . "$MODPATH/fix_mgm.sh"
 
@@ -133,6 +179,7 @@ rm -f /data/resource-cache/*DoubleTapHomeOverlay* /data/resource-cache/*TvSettin
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 [ -f "$WV_DST" ] && chcon u:object_r:vendor_file:s0 "$WV_DST" 2>/dev/null || true
+[ -f "$AUD_DST" ] && chcon u:object_r:vendor_file:s0 "$AUD_DST" 2>/dev/null || true
 MAC_XML="$MODPATH/system/system_ext/etc/selinux/system_ext_mac_permissions.xml"
 [ -f "$MAC_XML" ] && chcon u:object_r:mac_perms_file:s0 "$MAC_XML" 2>/dev/null || true
 set_perm "$MODPATH/fix_mgm.sh" 0 0 0755

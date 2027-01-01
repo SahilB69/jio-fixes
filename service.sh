@@ -262,3 +262,35 @@ case "$USB_CFG" in
   "") setprop persist.sys.usb.config adb 2>/dev/null || true ;;
   *) setprop persist.sys.usb.config "${USB_CFG},adb" 2>/dev/null || true ;;
 esac
+
+# 13. Ensure STREAM_MUSIC has an explicit HDMI (0x400) entry in AudioService's mIndexMap.
+# Without volume_music_hdmi persisted, katniss's screen-off ADJUST_MUTE leaves APM 0x400 stuck at
+# index 0 (-100 dB) when A2DP disconnects during TV <Standby> and katniss unmutes on wake.
+VOL_HDMI=$(settings get system volume_music_hdmi 2>/dev/null | tr -d '\r')
+MUSIC_DUMP=$(dumpsys audio 2>/dev/null | sed -n '/^- STREAM_MUSIC:/,/^- /p' | tr -d '\r')
+case "$VOL_HDMI" in
+  ""|null)
+    DEFAULT_VOL=$(printf '%s\n' "$MUSIC_DUMP" | sed -n 's/.*40000000 (default): \([0-9][0-9]*\).*/\1/p' | head -n 1)
+    case "$DEFAULT_VOL" in
+      ""|0|*[!0-9]*) DEFAULT_VOL=100 ;;
+    esac
+    settings put system volume_music_hdmi "$DEFAULT_VOL" 2>/dev/null || true
+    ;;
+esac
+if [ -n "$MUSIC_DUMP" ] && \
+   printf '%s\n' "$MUSIC_DUMP" | grep -qE '^ *Muted: false$' && \
+   printf '%s\n' "$MUSIC_DUMP" | grep -qE '^ *Devices: hdmi$' && \
+   ! printf '%s\n' "$MUSIC_DUMP" | grep -q '400 (hdmi):'; then
+  CUR_VOL=$(printf '%s\n' "$MUSIC_DUMP" | sed -n 's/.*streamVolume:\([0-9][0-9]*\).*/\1/p' | head -n 1)
+  case "$CUR_VOL" in
+    ""|0|*[!0-9]*) ;;
+    1)
+      cmd media_session volume --stream 3 --set 2 >/dev/null 2>&1 || true
+      cmd media_session volume --stream 3 --set 1 >/dev/null 2>&1 || true
+      ;;
+    *)
+      cmd media_session volume --stream 3 --set $((CUR_VOL - 1)) >/dev/null 2>&1 || true
+      cmd media_session volume --stream 3 --set "$CUR_VOL" >/dev/null 2>&1 || true
+      ;;
+  esac
+fi

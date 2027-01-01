@@ -20,6 +20,7 @@ LF_FILES = [
     os.path.join("system", "system_ext", "etc", "selinux", "system_ext_mac_permissions.xml"),
     os.path.join("system", "usr", "keylayout", "Vendor_057a_Product_00b7.kl"),
     os.path.join("system", "usr", "keylayout", "Vendor_2717_Product_32b9.kl"),
+    os.path.join("fw_patches", "23.1.11", "SHA256SUMS"),
     os.path.join("META-INF", "com", "google", "android", "update-binary"),
     os.path.join("META-INF", "com", "google", "android", "updater-script"),
 ]
